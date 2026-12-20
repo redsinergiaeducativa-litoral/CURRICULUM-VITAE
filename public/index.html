@@ -427,6 +427,29 @@ ${formalState.carpetaTipo==='existente' ? `<div class="warn">Como tu carpeta ya 
 </div>`;
 }
 function setCarpetaTipo(t){ formalState.carpetaTipo = t; saveFormal(); renderFormalPanel(); }
+
+/* --- Catálogos de dos niveles --- */
+const TITULO_CATS = {
+ 'Secundario': ['Bachiller','Perito mercantil','Técnico','Maestro Normal Nacional','Otro secundario'],
+ 'Superior no universitario': ['Profesor/a de Educación Inicial','Profesor/a de Educación Primaria','Profesor/a de Educación Secundaria','Profesor/a de Educación Especial','Profesor/a de Educación Superior','Técnico/a Superior','Tecnicatura','Otro superior no universitario'],
+ 'Superior universitario (Grado)': ['Profesor/a universitario/a','Licenciado/a','Ingeniero/a','Abogado/a','Contador/a','Médico/a','Otro grado'],
+ 'Posgrado': ['Diplomatura','Especialización','Maestría','Doctorado','Otro posgrado']
+};
+const CARGO_CATS = {
+ 'Conducción': ['Rector/a','Vicerrector/a','Director/a','Vicedirector/a','Regente','Secretario/a','Prosecretario/a','Coordinador/a'],
+ 'Docencia': ['Profesor/a','Maestro/a de grado','Maestro/a de sala','Maestro/a especial','Docente de educación superior','Formador/a de formadores'],
+ 'Apoyo y gestión': ['Preceptor/a','Bibliotecario/a','Maestro/a recuperador/a','Equipo de orientación','Jefe/a de departamento','Jefe/a de área','Otro cargo']
+};
+const BIO_TEMAS = ['Experiencia en gestión','Experiencia docente','Experiencia en formación docente','Coordinación de Práctica','Capacitaciones dictadas','Producción y publicaciones','Participación en proyectos','Otras experiencias'];
+function optsFrom(arr, sel){ return '<option value="">Elegir…</option>'+arr.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join(''); }
+function cargoCatsParaNivel(){
+ const c = JSON.parse(JSON.stringify(CARGO_CATS));
+ if(formalState.nivel==='superior'){ c['Docencia']=['Profesor/a','Docente de educación superior','Formador/a de formadores','Coordinador/a de carrera','Coordinador/a de práctica']; c['Conducción']=['Rector/a','Vicerrector/a','Director/a','Regente','Secretario/a','Coordinador/a']; }
+ else if(formalState.nivel==='inicial'){ c['Docencia']=['Maestro/a de sala','Maestro/a especial','Profesor/a']; }
+ else if(formalState.nivel==='primaria'){ c['Docencia']=['Maestro/a de grado','Maestro/a especial','Profesor/a']; }
+ else if(formalState.nivel==='secundaria'){ c['Docencia']=['Profesor/a','Maestro/a de enseñanza práctica','Docente de taller']; }
+ return c;
+}
 /* --- Títulos --- */
 function renderTitulosPanel(c){
 c.innerHTML = `
@@ -435,11 +458,16 @@ c.innerHTML = `
 <p class="muted">Título de base, posgrados, especializaciones. Incluí el N° de registro CGE con folio si lo tenés — le da más peso a la línea.</p>
 <div id="titulos-list"></div>
 <button class="btn btn-gold btn-small" onclick="addTitulo()">+ Agregar título</button>
+${formalState.titulos.length>1 ? `
+<div class="btn-row">
+<button class="btn btn-ghost btn-small" onclick="sortTitulosByFecha('desc')">Ordenar: más nuevo primero</button>
+<button class="btn btn-ghost btn-small" onclick="sortTitulosByFecha('asc')">Ordenar: más antiguo primero</button>
+</div>` : ''}
 </div>`;
 renderTitulosList();
 }
 function addTitulo(){
-formalState.titulos.push({id:'t'+(counters.titulos++), nombre:'', institucion:'', fecha:'', registroCGE:'', otroRegistro:''});
+formalState.titulos.push({id:'t'+(counters.titulos++), categoria:'', subcategoria:'', nombre:'', institucion:'', fecha:'', registroCGE:'', otroRegistro:''});
 saveFormal(); renderTitulosList();
 }
 function renderTitulosList(){
@@ -448,7 +476,11 @@ el.innerHTML = formalState.titulos.map((t,i)=>`
 <div class="item-row">
 <div class="item-top"><span>Título #${i+1}</span><button class="btn-danger" onclick="removeTitulo('${t.id}')">Quitar</button></div>
 <div class="grid-2">
-<div><label>Nombre del título</label><input type="text" value="${esc(t.nombre)}" oninput="updTitulo('${t.id}','nombre',this.value)"></div>
+<div><label>Tipo de título</label><select onchange="setTituloCat('${t.id}',this.value)">${optsFrom(Object.keys(TITULO_CATS),t.categoria)}</select></div>
+<div><label>Especificá</label><select onchange="setTituloSub('${t.id}',this.value)" ${t.categoria?'':'disabled'}>${optsFrom(TITULO_CATS[t.categoria]||[],t.subcategoria)}</select></div>
+</div>
+<div class="grid-2" style="margin-top:10px;">
+<div><label>Nombre completo del título</label><input type="text" value="${esc(t.nombre)}" placeholder="Escribilo como figura en el título" oninput="updTitulo('${t.id}','nombre',this.value)"></div>
 <div><label>Institución</label><input type="text" value="${esc(t.institucion)}" oninput="updTitulo('${t.id}','institucion',this.value)"></div>
 </div>
 <div class="grid-2" style="margin-top:10px;">
@@ -458,6 +490,8 @@ el.innerHTML = formalState.titulos.map((t,i)=>`
 <div style="margin-top:10px;"><label>Otro registro (opcional)</label><input type="text" value="${esc(t.otroRegistro)}" placeholder="Ej: Ministerio de Educ. de Sta Fe N° ..." oninput="updTitulo('${t.id}','otroRegistro',this.value)"></div>
 </div>`).join('') || '<p class="muted">Todavía no cargaste títulos.</p>';
 }
+function setTituloCat(id,v){ const t=formalState.titulos.find(x=>x.id===id); if(t){t.categoria=v; t.subcategoria=''; saveFormal(); renderTitulosList();} }
+function setTituloSub(id,v){ const t=formalState.titulos.find(x=>x.id===id); if(t){t.subcategoria=v; if(v && !t.nombre && !/^Otro/.test(v)) t.nombre=v; saveFormal(); renderTitulosList();} }
 function updTitulo(id,k,v){ const t=formalState.titulos.find(x=>x.id===id); if(t){t[k]=v; saveFormal();} }
 function removeTitulo(id){ formalState.titulos = formalState.titulos.filter(x=>x.id!==id); saveFormal(); renderTitulosList(); }
 /* --- Antigüedad --- */
@@ -501,11 +535,16 @@ c.innerHTML = `
 <p class="muted">Marcá si el cargo sigue en actividad o ya cesó — se van a agrupar por separado, como corresponde.</p>
 <div id="actuacion-list"></div>
 <button class="btn btn-gold btn-small" onclick="addActuacion()">+ Agregar cargo / función</button>
+${formalState.actuacion.length>1 ? `
+<div class="btn-row">
+<button class="btn btn-ghost btn-small" onclick="sortActuacionByFecha('desc')">Ordenar: más nuevo primero</button>
+<button class="btn btn-ghost btn-small" onclick="sortActuacionByFecha('asc')">Ordenar: más antiguo primero</button>
+</div>` : ''}
 </div>`;
 renderActuacionList();
 }
 function addActuacion(){
-formalState.actuacion.push({id:'ac'+(counters.actuacion++), cargo:'', institucion:'', estado:'activo', desde:'', hasta:'', detalle:''});
+formalState.actuacion.push({id:'ac'+(counters.actuacion++), cargoCat:'', cargo:'', institucion:'', estado:'activo', desde:'', hasta:'', detalle:''});
 saveFormal(); renderActuacionList();
 }
 function renderActuacionList(){
@@ -514,7 +553,11 @@ el.innerHTML = formalState.actuacion.map((a,i)=>`
 <div class="item-row">
 <div class="item-top"><span>Cargo #${i+1}</span><button class="btn-danger" onclick="removeActuacion('${a.id}')">Quitar</button></div>
 <div class="grid-2">
-<div><label>Cargo / función</label><input type="text" value="${esc(a.cargo)}" oninput="updActuacion('${a.id}','cargo',this.value)"></div>
+<div><label>Tipo de cargo</label><select onchange="setCargoCat('${a.id}',this.value)">${optsFrom(Object.keys(cargoCatsParaNivel()),a.cargoCat)}</select></div>
+<div><label>Cargo</label><select onchange="setCargoSub('${a.id}',this.value)" ${a.cargoCat?'':'disabled'}>${optsFrom(cargoCatsParaNivel()[a.cargoCat]||[],'')}</select></div>
+</div>
+<div class="grid-2" style="margin-top:10px;">
+<div><label>Cargo / función (podés completarlo o corregirlo)</label><input type="text" value="${esc(a.cargo)}" oninput="updActuacion('${a.id}','cargo',this.value)"></div>
 <div><label>Institución</label><input type="text" value="${esc(a.institucion)}" oninput="updActuacion('${a.id}','institucion',this.value)"></div>
 </div>
 <div class="grid-3" style="margin-top:10px;">
@@ -531,6 +574,8 @@ el.innerHTML = formalState.actuacion.map((a,i)=>`
 <div style="margin-top:10px;"><label>Detalle (opcional)</label><input type="text" value="${esc(a.detalle)}" oninput="updActuacion('${a.id}','detalle',this.value)"></div>
 </div>`).join('') || '<p class="muted">Todavía no cargaste cargos.</p>';
 }
+function setCargoCat(id,v){ const a=formalState.actuacion.find(x=>x.id===id); if(a){a.cargoCat=v; saveFormal(); renderActuacionList();} }
+function setCargoSub(id,v){ const a=formalState.actuacion.find(x=>x.id===id); if(a && v){ if(!/^Otro/.test(v)) a.cargo=v; saveFormal(); renderActuacionList(); } }
 function updActuacion(id,k,v){ const a=formalState.actuacion.find(x=>x.id===id); if(a){a[k]=v; saveFormal();} }
 function updActuacionEstado(id,v){ const a=formalState.actuacion.find(x=>x.id===id); if(a){a.estado=v; saveFormal(); renderActuacionList();} }
 function removeActuacion(id){ formalState.actuacion = formalState.actuacion.filter(x=>x.id!==id); saveFormal(); renderActuacionList(); }
@@ -711,6 +756,7 @@ ${formalState.carpetaTipo==='existente'
 ? '<div class="warn">Tu carpeta ya está foliada: el orden abajo respeta cómo fuiste cargando los antecedentes. Movelo solo si también vas a corregir el folio físico correspondiente.</div>'
 : '<div class="note">Como estás armando la carpeta de cero, podés ordenar libremente — el orden que definas acá es el que vas a usar también para foliar.</div>'}
 <div id="orden-list"></div>
+<div class="note">Además de mover secciones completas con las flechas, podés entrar a Títulos, Actuación profesional o Formación continua y ordenar lo que cargaste ahí adentro (más nuevo primero o más antiguo primero).</div>
 ${formalState.carpetaTipo!=='existente' ? `
 <div class="btn-row">
 <button class="btn btn-ghost btn-small" onclick="sortByFecha('desc')">Ordenar: más nuevo primero</button>
@@ -735,12 +781,13 @@ const j=i+dir; if(j<0||j>=formalState.order.length) return;
 [formalState.order[i],formalState.order[j]]=[formalState.order[j],formalState.order[i]];
 saveFormal(); renderOrdenList();
 }
-function sortByFecha(dir){
-// sorts within 'formacion' items by fecha text (best-effort: extract 4-digit year)
+function sortListByFecha(list, field, dir){
 const yr = s => { const m=(s||'').match(/\d{4}/); return m?parseInt(m[0]):0; };
-formalState.formacion.sort((a,b)=> dir==='desc' ? yr(b.fecha)-yr(a.fecha) : yr(a.fecha)-yr(b.fecha));
-saveFormal(); renderFormacionList();
+list.sort((a,b)=> dir==='desc' ? yr(b[field])-yr(a[field]) : yr(a[field])-yr(b[field]));
 }
+function sortByFecha(dir){ sortListByFecha(formalState.formacion,'fecha',dir); saveFormal(); renderFormacionList(); }
+function sortTitulosByFecha(dir){ sortListByFecha(formalState.titulos,'fecha',dir); saveFormal(); renderTitulosList(); }
+function sortActuacionByFecha(dir){ sortListByFecha(formalState.actuacion,'desde',dir); saveFormal(); renderActuacionList(); }
 const NIVEL_LABELS = { inicial:'Nivel Inicial', primaria:'Nivel Primaria', secundaria:'Nivel Secundaria', superior:'Nivel Superior no universitario' };
 function nivelLabelActual(){ return NIVEL_LABELS[formalState.nivel] || ''; }
 
@@ -1070,13 +1117,16 @@ const el=document.getElementById('bio-groups-list');
 el.innerHTML = biodataState.groups.map(g=>`
 <div class="item-row">
 <div class="item-top"><span>Grupo</span><button class="btn-danger" onclick="removeBioGroup('${g.id}')">Quitar</button></div>
-<label>Nombre del grupo</label>
+<label>Tema sugerido</label>
+<select onchange="setBioTema('${g.id}',this.value)">${optsFrom(BIO_TEMAS,'')}</select>
+<label style="margin-top:10px;display:block;">Nombre del grupo (podés escribir el tuyo)</label>
 <input type="text" value="${esc(g.titulo)}" oninput="updBioGroupTitle('${g.id}',this.value)">
 <div id="bio-items-${g.id}" style="margin-top:10px;"></div>
 <button class="btn btn-ghost btn-small" onclick="addBioItem('${g.id}')">+ Agregar línea</button>
 </div>`).join('') || '<p class="muted">Todavía no agregaste grupos.</p>';
 biodataState.groups.forEach(g=>renderBioItems(g.id));
 }
+function setBioTema(id,v){ if(!v) return; const g=biodataState.groups.find(x=>x.id===id); g.titulo=v; saveBiodata(); renderBioGroupsList(); }
 function updBioGroupTitle(id,v){ const g=biodataState.groups.find(x=>x.id===id); g.titulo=v; saveBiodata(); }
 function addBioItem(id){ const g=biodataState.groups.find(x=>x.id===id); g.items.push({text:''}); saveBiodata(); renderBioItems(id); }
 function renderBioItems(id){
