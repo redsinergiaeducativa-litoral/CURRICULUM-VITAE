@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Administración — Sinergia Educativa</title>
+<style>
+  body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#14151a;color:#eee;display:flex;justify-content:center;padding:24px 16px;}
+  .wrap{max-width:560px;width:100%;}
+  .card{background:#1e1f26;border:1px solid #333;border-radius:14px;padding:22px 20px;margin-bottom:18px;}
+  h1{font-size:1.3rem;color:#e0a33e;margin:0 0 4px;}
+  h2{font-size:1.05rem;color:#e0a33e;margin:0 0 12px;}
+  p.sub{color:#999;margin:0 0 6px;font-size:.9rem;}
+  label{display:block;font-size:.85rem;color:#bbb;margin:14px 0 6px;}
+  input{width:100%;box-sizing:border-box;background:#101116;border:1px solid #3a3b44;color:#fff;padding:12px 14px;border-radius:8px;font-size:1rem;}
+  button{background:#d9691b;color:#fff;border:none;padding:12px;border-radius:8px;font-size:.95rem;font-weight:600;cursor:pointer;}
+  button.full{width:100%;margin-top:18px;}
+  button.sec{background:transparent;border:1px solid #6b5a2e;color:#e0a33e;}
+  button.danger{background:#7a2323;}
+  button.small{padding:8px 10px;font-size:.8rem;margin:4px 4px 0 0;}
+  button:disabled{opacity:.6;}
+  .msg{margin-top:14px;padding:12px 14px;border-radius:8px;font-size:.9rem;display:none;white-space:pre-wrap;word-break:break-word;}
+  .msg.ok{background:#16311f;color:#7fd99a;display:block;}
+  .msg.err{background:#3a1616;color:#ff9c9c;display:block;}
+  .row{border-top:1px solid #333;padding:12px 0;}
+  .row .code{font-weight:700;letter-spacing:.04em;}
+  .row .meta{color:#999;font-size:.8rem;margin-top:2px;}
+  .tag{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle;}
+  .t-ok{background:#16311f;color:#7fd99a;} .t-pend{background:#3d3416;color:#e0c35e;} .t-off{background:#3a1616;color:#ff9c9c;}
+  textarea{width:100%;box-sizing:border-box;background:#101116;border:1px solid #3a3b44;color:#fff;padding:10px;border-radius:8px;font-size:.9rem;min-height:130px;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="card">
+  <h1>Administración</h1>
+  <p class="sub">Sinergia Educativa — Armado de CV Docente</p>
+  <label for="secret">Clave de administrador (ADMIN_SECRET)</label>
+  <input type="password" id="secret" placeholder="Tu clave" autocomplete="off">
+</div>
+
+<div class="card">
+  <h2>Crear código de acceso</h2>
+  <label for="code">Código (formato RSEL-DNI, sin puntos)</label>
+  <input type="text" id="code" placeholder="Ej: RSEL-17850075" autocomplete="off" autocapitalize="characters">
+  <label for="label">Nombre de quien lo recibe (opcional)</label>
+  <input type="text" id="label" placeholder="Ej: María Pérez" autocomplete="off">
+  <button class="full" id="btnCreate">Crear código</button>
+  <div class="msg" id="createMsg"></div>
+  <div id="welcomeBox" style="display:none;">
+    <textarea id="welcomeText" readonly></textarea>
+    <button class="full sec" id="btnCopy">Copiar mensaje de bienvenida</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Códigos creados</h2>
+  <button class="full sec" id="btnList" style="margin-top:0;">Ver / actualizar la lista</button>
+  <div class="msg" id="listMsg"></div>
+  <div id="list"></div>
+</div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function secret(){ return $('secret').value.trim(); }
+function show(el, cls, txt){ el.className = 'msg ' + cls; el.textContent = txt; }
+try{ const s = sessionStorage.getItem('adm'); if(s) $('secret').value = s; }catch(e){}
+$('secret').addEventListener('change', ()=>{ try{ sessionStorage.setItem('adm', secret()); }catch(e){} });
+
+async function api(path, body){
+  const res = await fetch(path, { method:'POST',
+    headers:{'Content-Type':'application/json','x-admin-secret':secret()},
+    body: JSON.stringify(body) });
+  let data = {}; try{ data = await res.json(); }catch(e){}
+  return { status: res.status, data };
+}
+function fecha(iso){ if(!iso) return '—'; try{ return new Date(iso).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'}); }catch(e){ return iso; } }
+
+$('btnCreate').addEventListener('click', async ()=>{
+  const code = $('code').value.trim().toUpperCase(), label = $('label').value.trim();
+  const m = $('createMsg'); $('welcomeBox').style.display='none';
+  if(!secret() || !code){ show(m,'err','Completá la clave y el código.'); return; }
+  $('btnCreate').disabled = true;
+  try{
+    const {status,data} = await api('/api/admin-add-code',{code,label});
+    if(status===200 && data.ok){
+      show(m,'ok','✔ Código creado: ' + data.code);
+      $('welcomeText').value =
+`Hola${label ? ' ' + label : ''}. Te paso tu acceso a Sinergia Educativa – Armado de CV Docente:
+
+🔗 https://sinergia-cv-docente.netlify.app
+🔑 Tu código: ${data.code}
+
+La primera vez que entres, la app te va a pedir que crees tu contraseña personal (mínimo 8 caracteres). Después vas a entrar con tu código y esa contraseña. Es personal: no la compartas con nadie.`;
+      $('welcomeBox').style.display='block';
+    } else show(m,'err','✖ ' + (data.error || ('Error (' + status + ')')));
+  }catch(e){ show(m,'err','✖ No se pudo conectar: ' + e.message); }
+  $('btnCreate').disabled = false;
+});
+$('btnCopy').addEventListener('click', async ()=>{
+  try{ await navigator.clipboard.writeText($('welcomeText').value); $('btnCopy').textContent='✔ Copiado'; }
+  catch(e){ $('welcomeText').select(); $('btnCopy').textContent='Mantené apretado el texto y elegí Copiar'; }
+});
+
+async function loadList(){
+  const m = $('listMsg'); m.className='msg';
+  if(!secret()){ show(m,'err','Completá la clave de administrador.'); return; }
+  const {status,data} = await api('/api/admin-manage',{action:'list'});
+  if(status!==200){ show(m,'err','✖ ' + (data.error || ('Error (' + status + ')'))); return; }
+  const box = $('list'); box.innerHTML='';
+  if(!data.rows.length){ show(m,'ok','Todavía no hay códigos.'); return; }
+  show(m,'ok', data.rows.length + ' código(s).');
+  data.rows.forEach(r=>{
+    const d = document.createElement('div'); d.className='row';
+    const tags = (!r.active ? '<span class="tag t-off">desactivado</span>' :
+                  r.hasPassword ? '<span class="tag t-ok">activo</span>' : '<span class="tag t-pend">pendiente (sin contraseña)</span>')
+                 + (r.locked ? '<span class="tag t-off">bloqueado</span>' : '');
+    d.innerHTML = '<div><span class="code"></span>' + tags + '</div><div class="meta"></div><div class="btns"></div>';
+    d.querySelector('.code').textContent = r.code;
+    d.querySelector('.meta').textContent = (r.label ? r.label + ' · ' : '') + 'creado ' + fecha(r.createdAt) + ' · último ingreso ' + fecha(r.lastLogin);
+    const btns = d.querySelector('.btns');
+    const add = (txt, cls, fn)=>{ const b=document.createElement('button'); b.textContent=txt; b.className='small '+cls; b.onclick=fn; btns.appendChild(b); };
+    add('Restablecer contraseña','sec', ()=>act(r.code,'reset-password','¿Restablecer la contraseña de '+r.code+'? Sus datos se conservan y al volver a entrar creará una nueva.'));
+    add(r.active?'Desactivar':'Activar','sec', ()=>act(r.code,'set-active', r.active?'¿Desactivar '+r.code+'? No podrá entrar hasta que lo actives.':null, {active:!r.active}));
+    add('Borrar sus datos','danger', ()=>act(r.code,'delete-data','¿Borrar TODOS los datos guardados de '+r.code+'? No se puede deshacer.'));
+    add('Eliminar código','danger', ()=>act(r.code,'delete-code','¿Eliminar el código '+r.code+' y todos sus datos? No se puede deshacer.'));
+    box.appendChild(d);
+  });
+}
+async function act(code, action, question, extra){
+  if(question && !confirm(question)) return;
+  const {status,data} = await api('/api/admin-manage', Object.assign({action,code}, extra||{}));
+  if(status===200 && data.ok){ await loadList(); show($('listMsg'),'ok','✔ Hecho: ' + action + ' (' + code + ')'); }
+  else show($('listMsg'),'err','✖ ' + (data.error || ('Error (' + status + ')')));
+}
+$('btnList').addEventListener('click', loadList);
+</script>
+</body>
+</html>
