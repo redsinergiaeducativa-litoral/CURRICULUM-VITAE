@@ -49,7 +49,7 @@ label{
 display:block; font-size:12px; text-transform:uppercase; letter-spacing:.05em;
 color:var(--muted); margin-bottom:4px; font-weight:600;
 }
-input[type=text],input[type=number],input[type=file],select,textarea{
+input[type=text],input[type=password],input[type=number],input[type=file],select,textarea{
 width:100%; padding:10px 11px; border:1px solid var(--line); background:#151319;
 color:var(--ink); font-size:14.5px; border-radius:5px; font-family:inherit;
 }
@@ -146,6 +146,17 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 .order-row .arrows{display:flex; flex-direction:column; gap:2px;}
 .order-row .arrows button{background:none; border:1px solid var(--line); color:var(--gold); cursor:pointer; font-size:10px; padding:1px 5px; border-radius:3px;}
 .top-bar{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+.session-bar{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:-8px 0 14px;}
+.session-bar .btns{display:flex; gap:6px;}
+.pwd-wrap{position:relative;}
+.pwd-wrap input{padding-right:70px;}
+.pwd-wrap .eye{position:absolute; right:6px; top:50%; transform:translateY(-50%); background:transparent; border:0; color:var(--gold); font-size:12.5px; padding:8px; cursor:pointer;}
+.gate-link{background:none; border:0; color:var(--gold); text-decoration:underline; font-size:13px; cursor:pointer; padding:6px; font-family:inherit;}
+.consent-box{text-align:left; font-size:12.5px; line-height:1.5; color:var(--muted); background:rgba(217,164,65,0.08); border:1px solid var(--gold-soft); border-radius:6px; padding:10px 12px; margin:12px 0;}
+.consent-check{display:flex; gap:8px; align-items:flex-start; text-align:left; font-size:13px; text-transform:none; letter-spacing:0; color:var(--ink); font-weight:400; margin:10px 0;}
+.consent-check input{width:auto; margin-top:3px;}
+.modal-bg{position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; padding:16px; z-index:50;}
+.modal-bg .card{max-width:380px; width:100%; margin:0;}
 .top-bar .brand{font-family:Georgia,serif; color:var(--gold); font-size:14px; letter-spacing:.03em;}
 </style>
 <script data-goatcounter="https://redsinergiaeducativalitoral.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -157,19 +168,48 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <img src="logo-sinergia.png" alt="Sinergia Educativa Litoral" style="width:76px;height:76px;border-radius:50%;margin-bottom:10px;">
 <div style="font-family:Georgia,serif; color:var(--gold); font-size:22px; margin-bottom:4px;">Sinergia Educativa</div>
 <div class="muted" style="margin-bottom:20px;">Armado de CV Docente</div>
-<label>Código de acceso</label>
-<input type="text" id="access-code-input" placeholder="Ingresá tu código" style="text-align:center; letter-spacing:.1em; text-transform:uppercase;">
-<button class="btn btn-primary full" style="margin-top:12px;" onclick="tryAccessCode()">Ingresar</button>
+<div id="gate-login">
+<label for="access-code-input">Código de acceso</label>
+<input type="text" id="access-code-input" name="username" autocomplete="username" autocapitalize="characters" placeholder="Ej: RSEL-12345678" style="text-align:center; letter-spacing:.1em; text-transform:uppercase;">
+<label for="access-pwd-input" style="margin-top:12px;">Contraseña</label>
+<div class="pwd-wrap"><input type="password" id="access-pwd-input" name="password" autocomplete="current-password" placeholder="Tu contraseña"><button type="button" class="eye" onclick="togglePwd('access-pwd-input',this)">Ver</button></div>
+<label class="consent-check" style="margin-top:12px;"><input type="checkbox" id="remember-me"> <span>Recordarme en este dispositivo (no lo uses en equipos compartidos)</span></label>
+<button class="btn btn-primary full" style="margin-top:6px;" onclick="tryAccessCode()">Ingresar</button>
+<div style="margin-top:10px;"><button type="button" class="gate-link" onclick="forgotPassword()">¿Olvidaste tu contraseña?</button></div>
+</div>
+<div id="gate-setup" style="display:none;">
+<div style="font-family:Georgia,serif; color:var(--gold); font-size:17px; margin-bottom:6px;">Primer ingreso: creá tu contraseña</div>
+<div class="muted" style="margin-bottom:10px;">Con tu código y esta contraseña vas a entrar siempre. Es personal: nadie de Sinergia puede verla ni recuperarla.</div>
+<label for="new-pwd-1">Contraseña nueva (mínimo 8 caracteres)</label>
+<div class="pwd-wrap"><input type="password" id="new-pwd-1" autocomplete="new-password"><button type="button" class="eye" onclick="togglePwd('new-pwd-1',this)">Ver</button></div>
+<label for="new-pwd-2" style="margin-top:10px;">Repetí la contraseña</label>
+<div class="pwd-wrap"><input type="password" id="new-pwd-2" autocomplete="new-password"><button type="button" class="eye" onclick="togglePwd('new-pwd-2',this)">Ver</button></div>
+<div class="consent-box"><strong>Aviso sobre tus datos.</strong> Red Sinergia Educativa Litoral guarda los datos que cargues en esta herramienta con una única finalidad: que puedas armar, corregir y volver a descargar tu CV o tu Biodata. Cargar datos es optativo: podés dejar vacío lo que no quieras informar. Podés pedir en cualquier momento acceso, corrección o eliminación de tus datos escribiendo a Sinergia. Los datos se guardan en servidores de un proveedor de alojamiento que puede estar fuera del país.</div>
+<label class="consent-check"><input type="checkbox" id="accept-consent"> <span>Leí el aviso y acepto que se guarden mis datos para esta finalidad.</span></label>
+<button class="btn btn-primary full" onclick="createPassword()">Crear contraseña y entrar</button>
+<div style="margin-top:8px;"><button type="button" class="gate-link" onclick="showGateView('login')">Volver</button></div>
+</div>
 <div id="gate-error" class="warn" style="display:none; margin-top:14px;"></div>
 <div class="muted" style="margin-top:18px; font-size:12px;">¿No tenés código todavía? Contactá a Red Sinergia Educativa Litoral.</div>
 </div>
 </div>
+<!-- CAMBIAR CONTRASEÑA -->
+<div class="modal-bg" id="pwd-modal"><div class="card">
+<div style="font-family:Georgia,serif; color:var(--gold); font-size:17px; margin-bottom:10px;">Cambiar contraseña</div>
+<label for="cp-old">Contraseña actual</label>
+<input type="password" id="cp-old" autocomplete="current-password">
+<label for="cp-new" style="margin-top:10px;">Contraseña nueva (mínimo 8 caracteres)</label>
+<input type="password" id="cp-new" autocomplete="new-password">
+<div id="cp-msg" class="warn" style="display:none; margin-top:10px;"></div>
+<div class="btn-row" style="margin-top:14px;"><button class="btn btn-primary" onclick="changePassword()">Guardar</button><button class="btn btn-ghost" onclick="closePwdModal()">Cancelar</button></div>
+</div></div>
 <!-- APP -->
 <div id="app-screen" class="wrap" style="display:none;">
 <div class="top-bar">
 <div class="brand" style="display:flex;align-items:center;gap:8px;"><img src="logo-sinergia.png" alt="" style="width:26px;height:26px;border-radius:50%;">Sinergia Educativa — CV Docente</div>
 <div class="save-indicator" id="save-indicator"></div>
 </div>
+<div class="session-bar"><span id="last-login"></span><span class="btns"><button class="btn btn-ghost btn-small" onclick="openPwdModal()">Cambiar contraseña</button><button class="btn btn-ghost btn-small" onclick="logout()">Salir</button></span></div>
 <!-- OPENING -->
 <div id="opening-screen">
 <div class="card">
@@ -216,68 +256,131 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <div id="biodata-panels"></div>
 </div>
 </div>
-<div class="app-version" style="text-align:center;font-size:11px;color:#8a8478;padding:18px 0 28px;">Sinergia Educativa · Versión 1.4 · 20/12/2026</div>
+<div class="app-version" style="text-align:center;font-size:11px;color:#8a8478;padding:18px 0 28px;">Sinergia Educativa · Versión 1.6 · 20/12/2026</div>
 <script>
 /* ============ GLOBAL / ACCESS ============ */
-let ACCESS_CODE = null;
+let ACCESS_CODE = null, ACCESS_PWD = null;
 let saveTimeout = null;
-async function tryAccessCode(){
-const input = document.getElementById('access-code-input');
-const code = input.value.trim().toUpperCase();
-const errBox = document.getElementById('gate-error');
-errBox.style.display = 'none';
-if(!code){ return; }
-try{
-const res = await fetch('/api/verify-code', {
-method:'POST', headers:{'Content-Type':'application/json'},
-body: JSON.stringify({code})
-});
-const data = await res.json();
-if(data.valid){
-ACCESS_CODE = code;
-gcCount('/ingreso','Ingreso con código',true);
-localStorage.setItem('sinergia_cv_code', code);
-document.getElementById('gate-screen').style.display = 'none';
-document.getElementById('app-screen').style.display = 'block';
-loadAllData();
-} else {
-errBox.textContent = 'Código inválido. Verificá que esté bien escrito o contactá a Sinergia Educativa.';
-errBox.style.display = 'block';
+// Canal para "Olvidé mi contraseña". Para usar WhatsApp: 'https://wa.me/549XXXXXXXXXX?text=' (con tu número, sin + ni espacios)
+const CONTACTO_URL = 'https://ig.me/m/red.sinergiaeducativa.litoral';
+const CONTACTO_ES_WA = CONTACTO_URL.indexOf('wa.me')>-1;
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function ssGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
+function ssSet(k,v){ try{ sessionStorage.setItem(k,v); }catch(e){} }
+function ssDel(k){ try{ sessionStorage.removeItem(k); }catch(e){} }
+function gateError(t){ const b=document.getElementById('gate-error'); if(!t){ b.style.display='none'; return; } b.textContent=t; b.style.display='block'; }
+function showGateView(v){ gateError(''); document.getElementById('gate-login').style.display = v==='login'?'block':'none'; document.getElementById('gate-setup').style.display = v==='setup'?'block':'none'; }
+function togglePwd(id,btn){ const i=document.getElementById(id); const show=i.type==='password'; i.type=show?'text':'password'; btn.textContent=show?'Ocultar':'Ver'; }
+async function postJSON(url, body){
+  const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  let data = {}; try{ data = await res.json(); }catch(e){}
+  return {status:res.status, data};
 }
-}catch(e){
-errBox.textContent = 'No se pudo verificar el código. Probá de nuevo en unos segundos.';
-errBox.style.display = 'block';
+function enterApp(code, pwd, data){
+  ACCESS_CODE = code; ACCESS_PWD = pwd;
+  lsSet('sinergia_cv_code', code);
+  ssSet('sinergia_cv_pwd', pwd);
+  const rem = document.getElementById('remember-me');
+  if(rem && rem.checked) lsSet('sinergia_cv_pwd', pwd);
+  gcCount('/ingreso','Ingreso con código',true);
+  document.getElementById('gate-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+  const ll = document.getElementById('last-login');
+  if(data && data.firstTime){ ll.textContent = 'Contraseña creada. Ya podés empezar.'; }
+  else if(data && data.lastLogin){ try{ ll.textContent = 'Último ingreso: ' + new Date(data.lastLogin).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'}); }catch(e){ ll.textContent=''; } }
+  else ll.textContent = '';
+  loadAllData();
 }
+async function tryAccessCode(auto){
+  const code = document.getElementById('access-code-input').value.trim().toUpperCase();
+  const pwd = document.getElementById('access-pwd-input').value;
+  gateError('');
+  if(!code){ if(!auto) gateError('Ingresá tu código de acceso.'); return; }
+  try{
+    const {data} = await postJSON('/api/verify-code', {code, password: pwd});
+    if(data.valid){ enterApp(code, pwd, data); }
+    else if(data.needsSetup){ showGateView('setup'); }
+    else if(data.locked){ gateError(data.error); }
+    else if(auto){ lsDel('sinergia_cv_pwd'); ssDel('sinergia_cv_pwd'); }
+    else if(!pwd){ gateError('Ingresá también tu contraseña.'); }
+    else { gateError(data.error || 'Código o contraseña incorrectos.'); }
+  }catch(e){ if(!auto) gateError('No se pudo conectar. Probá de nuevo en unos segundos.'); }
 }
-// auto-login if code already verified this session
+async function createPassword(){
+  const code = document.getElementById('access-code-input').value.trim().toUpperCase();
+  const p1 = document.getElementById('new-pwd-1').value, p2 = document.getElementById('new-pwd-2').value;
+  gateError('');
+  if(p1.length < 8){ gateError('La contraseña debe tener al menos 8 caracteres.'); return; }
+  if(p1 !== p2){ gateError('Las dos contraseñas no coinciden.'); return; }
+  if(!document.getElementById('accept-consent').checked){ gateError('Para continuar, marcá que leíste el aviso y aceptás.'); return; }
+  try{
+    const {data} = await postJSON('/api/verify-code', {code, action:'setup', newPassword:p1, accept:true});
+    if(data.valid){ enterApp(code, p1, data); }
+    else { gateError(data.error || 'No se pudo crear la contraseña. Revisá el código.'); }
+  }catch(e){ gateError('No se pudo conectar. Probá de nuevo en unos segundos.'); }
+}
+async function forgotPassword(){
+  const code = document.getElementById('access-code-input').value.trim().toUpperCase();
+  const msg = 'Hola, olvidé mi contraseña de Sinergia Educativa (Armado de CV Docente).' + (code ? ' Mi código es ' + code + '.' : '') + ' Necesito restablecerla. Gracias.';
+  try{ await navigator.clipboard.writeText(msg); }catch(e){}
+  gateError(CONTACTO_ES_WA ? 'Te abrimos el chat de Sinergia con el mensaje listo. Sinergia va a verificar tus datos y restablecer tu contraseña; tu información guardada se conserva.' : 'Copiamos este mensaje: "' + msg + '". Pegalo y envialo en el chat de Sinergia que se va a abrir. Sinergia va a verificar tus datos y restablecer tu contraseña; tu información guardada se conserva.');
+  window.open(CONTACTO_ES_WA ? CONTACTO_URL + encodeURIComponent(msg) : CONTACTO_URL, '_blank');
+}
+function logout(msg){
+  lsDel('sinergia_cv_pwd'); ssDel('sinergia_cv_pwd');
+  if(msg) ssSet('sinergia_cv_msg', msg);
+  location.reload();
+}
+function openPwdModal(){ document.getElementById('cp-old').value=''; document.getElementById('cp-new').value=''; const m=document.getElementById('cp-msg'); m.style.display='none'; document.getElementById('pwd-modal').style.display='flex'; }
+function closePwdModal(){ document.getElementById('pwd-modal').style.display='none'; }
+async function changePassword(){
+  const o = document.getElementById('cp-old').value, n = document.getElementById('cp-new').value;
+  const m = document.getElementById('cp-msg');
+  const say = t=>{ m.textContent=t; m.style.display='block'; };
+  if(n.length < 8){ say('La contraseña nueva debe tener al menos 8 caracteres.'); return; }
+  try{
+    const {data} = await postJSON('/api/verify-code', {code:ACCESS_CODE, action:'change', password:o, newPassword:n});
+    if(data.valid && data.changed){
+      ACCESS_PWD = n; ssSet('sinergia_cv_pwd', n); if(lsGet('sinergia_cv_pwd')) lsSet('sinergia_cv_pwd', n);
+      closePwdModal();
+      const ind=document.getElementById('save-indicator'); ind.textContent='Contraseña cambiada ✓'; setTimeout(()=>{ ind.textContent=''; },2500);
+    } else say(data.error || 'La contraseña actual no es correcta.');
+  }catch(e){ say('No se pudo conectar. Probá de nuevo.'); }
+}
+// al abrir: recuerda el código y, si hay contraseña guardada, entra solo
 (function autoLogin(){
-const saved = localStorage.getItem('sinergia_cv_code');
-if(saved){
-document.getElementById('access-code-input').value = saved;
-tryAccessCode();
-}
+  const msg = ssGet('sinergia_cv_msg'); if(msg){ ssDel('sinergia_cv_msg'); gateError(msg); }
+  const savedCode = lsGet('sinergia_cv_code');
+  const savedPwd = ssGet('sinergia_cv_pwd') || lsGet('sinergia_cv_pwd');
+  if(savedCode){ document.getElementById('access-code-input').value = savedCode; }
+  if(savedCode && savedPwd){
+    document.getElementById('access-pwd-input').value = savedPwd;
+    if(lsGet('sinergia_cv_pwd')) document.getElementById('remember-me').checked = true;
+    tryAccessCode(true);
+  }
 })();
 function scheduleSave(kind, payload){
-clearTimeout(saveTimeout);
-const ind = document.getElementById('save-indicator');
-ind.textContent = 'Guardando…';
-saveTimeout = setTimeout(async ()=>{
-try{
-await fetch('/api/save-data', {
-method:'POST', headers:{'Content-Type':'application/json'},
-body: JSON.stringify({code:ACCESS_CODE, kind, payload})
-});
-ind.textContent = 'Guardado ✓';
-setTimeout(()=>{ if(ind.textContent==='Guardado ✓') ind.textContent=''; }, 1400);
-}catch(e){ ind.textContent = 'No se pudo guardar'; }
-}, 500);
+  clearTimeout(saveTimeout);
+  const ind = document.getElementById('save-indicator');
+  ind.textContent = 'Guardando…';
+  saveTimeout = setTimeout(async ()=>{
+    try{
+      const {status} = await postJSON('/api/save-data', {code:ACCESS_CODE, password:ACCESS_PWD, kind, payload});
+      if(status===403){ logout('Tu sesión ya no es válida. Ingresá de nuevo con tu código y contraseña.'); return; }
+      if(status!==200){ ind.textContent = 'No se pudo guardar'; return; }
+      ind.textContent = 'Guardado ✓';
+      setTimeout(()=>{ if(ind.textContent==='Guardado ✓') ind.textContent=''; }, 1400);
+    }catch(e){ ind.textContent = 'No se pudo guardar'; }
+  }, 500);
 }
 async function loadData(kind){
-try{
-const res = await fetch(`/api/load-data?code=${ACCESS_CODE}&kind=${kind}`);
-const d = await res.json();
-return d.data;
-}catch(e){ return null; }
+  try{
+    const {status,data} = await postJSON('/api/load-data', {code:ACCESS_CODE, password:ACCESS_PWD, kind});
+    if(status===403){ logout('Tu sesión ya no es válida. Ingresá de nuevo con tu código y contraseña.'); return null; }
+    return data.data;
+  }catch(e){ return null; }
 }
 /* ============ NAV ============ */
 function goToOpening(){
@@ -1174,7 +1277,7 @@ c.innerHTML = `
 <div style="margin-top:12px;"><label>Foto (opcional)</label><input type="file" id="bio-foto" accept="image/*"></div>
 ${biodataState.foto ? `<img src="${biodataState.foto}" style="width:90px;height:90px;object-fit:cover;border-radius:50%;margin-top:10px;border:2px solid var(--gold);">` : ''}
 <div style="margin-top:12px;"><label>Sobre mí</label><textarea id="bio-sobremi" placeholder="Contá brevemente quién sos, qué hacés y qué te motiva a postularte...">${esc(biodataState.sobreMi)}</textarea></div>
-<div style="margin-top:12px;"><label>Contacto (opcional)</label><input type="text" id="bio-contacto" placeholder="Cualquier inquietud, a disposición: correo@..." value="${esc(biodataState.contacto||'')}"></div>
+<div style="margin-top:12px;"><label>Contacto: teléfono y/o correo (opcional)</label><input type="text" id="bio-contacto" placeholder="Ej: Cualquier inquietud, a disposición: 343 000 0000 · nombre@correo.com" value="${esc(biodataState.contacto||'')}"></div>
 <div style="margin-top:12px;"><label>Link a tu CV extenso (opcional)</label><input type="text" id="bio-link" placeholder="https://..." value="${esc(biodataState.linkExtendido)}"></div>
 <div style="margin-top:12px;"><label>Firma al pie (opcional)</label><input type="text" id="bio-firma" placeholder="Atentamente. Prof. Nombre Apellido" value="${esc(biodataState.firma||'')}"></div>
 </div>`;
@@ -1328,6 +1431,16 @@ URL.revokeObjectURL(url);
 alert('Ocurrió un problema al generar el Word. Probá de nuevo; si persiste, avisá a Sinergia Educativa.');
 }
 }
+/* ============ CORRECTOR DE ORTOGRAFÍA (nativo del celular) ============ */
+document.addEventListener('focusin', function(e){
+ const t=e.target;
+ if(!t || !t.tagName) return;
+ if((t.tagName==='TEXTAREA') || (t.tagName==='INPUT' && (t.type==='text' || !t.type)) ){
+  if(t.id==='access-code-input' || t.type==='password') return;
+  t.setAttribute('spellcheck','true'); t.setAttribute('lang','es');
+  if(!t.hasAttribute('autocapitalize')) t.setAttribute('autocapitalize','sentences');
+ }
+});
 /* ============ CONTADOR DE VISITAS (GoatCounter, sin cookies ni datos personales) ============ */
 function gcCount(path,title,isEvent){ try{ if(window.goatcounter && window.goatcounter.count){ window.goatcounter.count({path:path, title:title||path, event:!!isEvent}); } }catch(e){} }
 /* ============ UTIL ============ */
