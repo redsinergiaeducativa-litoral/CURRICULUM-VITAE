@@ -211,7 +211,8 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <div class="brand" style="display:flex;align-items:center;gap:8px;"><img src="logo-sinergia.png" alt="" style="width:26px;height:26px;border-radius:50%;">Sinergia Educativa — CV Docente</div>
 <div class="save-indicator" id="save-indicator"></div>
 </div>
-<div class="session-bar"><span id="last-login"></span><span class="btns"><button class="btn btn-ghost btn-small" onclick="openPwdModal()">Cambiar contraseña</button><button class="btn btn-ghost btn-small" onclick="logout()">Salir</button></span></div>
+<div class="session-bar" style="justify-content:flex-end;"><button class="btn btn-ghost btn-small" id="account-toggle" onclick="toggleAccount()">⚙ Mi cuenta ▾</button></div>
+<div id="account-panel" class="consent-box" style="display:none; margin:-6px 0 14px;"><div style="font-family:Georgia,serif; color:var(--gold); font-size:15px; margin-bottom:6px;">Configuración de mi cuenta</div><div id="last-login" style="margin-bottom:8px;"></div><div class="btns" style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn btn-ghost btn-small" onclick="openPwdModal()">Cambiar mi contraseña</button><button class="btn btn-ghost btn-small" onclick="logout()">Salir de mi cuenta</button></div><div id="account-format"></div></div>
 <!-- OPENING -->
 <div id="opening-screen">
 <div class="card">
@@ -258,7 +259,7 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <div id="biodata-panels"></div>
 </div>
 </div>
-<div class="app-version" style="text-align:center;font-size:11px;color:#8a8478;padding:18px 0 28px;">Sinergia Educativa · Versión 1.7.4 · 20/12/2026</div>
+<div class="app-version" style="text-align:center;font-size:11px;color:#8a8478;padding:18px 0 28px;">Sinergia Educativa · Versión 1.8 · 20/12/2026</div>
 <script>
 /* ============ GLOBAL / ACCESS ============ */
 let ACCESS_CODE = null, ACCESS_PWD = null;
@@ -290,7 +291,7 @@ function enterApp(code, pwd, data){
   document.getElementById('gate-screen').style.display = 'none';
   document.getElementById('app-screen').style.display = 'block';
   const ll = document.getElementById('last-login');
-  if(data && data.firstTime){ ll.textContent = 'Contraseña creada. Ya podés empezar.'; }
+  if(data && data.firstTime){ ll.textContent = ''; const ind=document.getElementById('save-indicator'); ind.textContent='Contraseña creada ✓'; setTimeout(()=>{ ind.textContent=''; },3000); }
   else if(data && data.lastLogin){ try{ ll.textContent = 'Último ingreso: ' + new Date(data.lastLogin).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'}); }catch(e){ ll.textContent=''; } }
   else ll.textContent = '';
   loadAllData();
@@ -332,9 +333,10 @@ async function forgotPassword(){
 }
 function logout(msg){
   lsDel('sinergia_cv_pwd'); ssDel('sinergia_cv_pwd');
-  if(msg) ssSet('sinergia_cv_msg', msg);
+  ssSet('sinergia_cv_msg', msg || 'Saliste de tu cuenta. Para volver a entrar, escribí tu código (RSEL- y tu DNI) y tu contraseña.');
   location.reload();
 }
+function toggleAccount(){ const p=document.getElementById('account-panel'); const open=p.style.display==='none'; if(open) refreshAccountFormat(); p.style.display=open?'block':'none'; document.getElementById('account-toggle').textContent = open?'⚙ Mi cuenta ▴':'⚙ Mi cuenta ▾'; }
 function openPwdModal(){ document.getElementById('cp-old').value=''; document.getElementById('cp-new').value=''; const m=document.getElementById('cp-msg'); m.style.display='none'; document.getElementById('pwd-modal').style.display='flex'; }
 function closePwdModal(){ document.getElementById('pwd-modal').style.display='none'; }
 async function changePassword(){
@@ -1433,6 +1435,21 @@ URL.revokeObjectURL(url);
 alert('Ocurrió un problema al generar el Word. Probá de nuevo; si persiste, avisá a Sinergia Educativa.');
 }
 }
+/* ============ FORMATO DE MIS DOCUMENTOS (dentro de Mi cuenta) ============ */
+function accountFormatHTML(){
+ const sum='style="cursor:pointer; color:var(--gold); padding:6px 0;"';
+ return `<div style="font-family:Georgia,serif; color:var(--gold); font-size:14px; margin:14px 0 4px;">Formato de mis documentos Word</div><div class="muted" style="margin-bottom:6px;">Lo que elijas se recuerda solo y se usa cada vez que descargues.</div><details style="margin-bottom:4px;"><summary ${sum}>CV para concurso</summary>${temaPickerHTML('formal')}</details><details><summary ${sum}>Biodata</summary>${temaPickerHTML('bio')}</details>`;
+}
+function refreshAccountFormat(){
+ const el=document.getElementById('account-format'); if(!el) return;
+ const open=[...el.querySelectorAll('details')].map(d=>d.open);
+ el.innerHTML=accountFormatHTML();
+ el.querySelectorAll('details').forEach((d,i)=>{ d.open=!!open[i]; });
+}
+(function(){ const rf=renderFormalPanel, rb=renderBiodataPanel;
+ renderFormalPanel=function(){ rf.apply(this,arguments); refreshAccountFormat(); };
+ renderBiodataPanel=function(){ rb.apply(this,arguments); refreshAccountFormat(); };
+})();
 /* ============ CORRECTOR DE ORTOGRAFÍA (nativo del celular) ============ */
 document.addEventListener('focusin', function(e){
  const t=e.target;
