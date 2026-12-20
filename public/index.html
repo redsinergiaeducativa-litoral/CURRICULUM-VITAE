@@ -148,6 +148,7 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 .top-bar{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
 .top-bar .brand{font-family:Georgia,serif; color:var(--gold); font-size:14px; letter-spacing:.03em;}
 </style>
+<script data-goatcounter="https://redsinergiaeducativalitoral.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <!-- GATE -->
@@ -186,7 +187,7 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <strong>Cómo funciona:</strong> Cargá tus datos una sola vez — quedan guardados automáticamente, no hace falta que vuelvas a escribir nada la próxima vez que entres. Podés reordenar las secciones cuando quieras, según para qué concurso o propuesta lo necesites, y descargar tu CV en Word, listo para editar, las veces que haga falta.
 </div>
 <div class="privacy">
-🔒 Tu información se guarda de forma privada, asociada solo a tu código de acceso. Nadie más puede verla ni acceder a ella.
+🔒 Tu información se guarda asociada solo a tu código de acceso. Es personal: no lo compartas con nadie, porque quien tenga tu código puede ver tus datos. Solo contamos visitas de forma anónima, sin cookies ni datos personales.
 </div>
 </div>
 <div class="mode-choice">
@@ -215,6 +216,7 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <div id="biodata-panels"></div>
 </div>
 </div>
+<div class="app-version" style="text-align:center;font-size:11px;color:#8a8478;padding:18px 0 28px;">Sinergia Educativa · Versión 1.4 · 20/12/2026</div>
 <script>
 /* ============ GLOBAL / ACCESS ============ */
 let ACCESS_CODE = null;
@@ -233,6 +235,7 @@ body: JSON.stringify({code})
 const data = await res.json();
 if(data.valid){
 ACCESS_CODE = code;
+gcCount('/ingreso','Ingreso con código',true);
 localStorage.setItem('sinergia_cv_code', code);
 document.getElementById('gate-screen').style.display = 'none';
 document.getElementById('app-screen').style.display = 'block';
@@ -283,6 +286,7 @@ document.getElementById('formal-screen').style.display='none';
 document.getElementById('biodata-screen').style.display='none';
 }
 function goToMode(mode){
+gcCount(mode==='formal'?'/modo-cv-concurso':'/modo-biodata', mode==='formal'?'Modo CV para concurso':'Modo Biodata');
 document.getElementById('opening-screen').style.display='none';
 if(mode==='formal'){
 document.getElementById('formal-screen').style.display='block';
@@ -297,6 +301,8 @@ const savedFormal = await loadData('formal');
 if(savedFormal) Object.assign(formalState, savedFormal);
 const savedBio = await loadData('biodata');
 if(savedBio) Object.assign(biodataState, savedBio);
+// reparar identificadores repetidos de datos ya guardados
+dedupeIds(formalState.titulos,'t'); dedupeIds(formalState.antiguedad,'a'); dedupeIds(formalState.actuacion,'ac'); dedupeIds(formalState.formacion,'f'); dedupeIds(formalState.customSections,'cs'); dedupeIds(biodataState.groups,'g');
 }
 /* ============ FORMAL MODE STATE ============ */
 let formalState = {
@@ -310,6 +316,8 @@ formacion:[],
 customSections:[],
 order:['titulos','antiguedad','actuacion','formacion'] // default Título II order
 };
+function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function dedupeIds(list,prefix){ if(!Array.isArray(list)) return; const seen=new Set(); list.forEach(x=>{ if(!x.id || seen.has(x.id)) x.id=uid(prefix); seen.add(x.id); }); }
 let counters = {titulos:0, antiguedad:0, actuacion:0, formacion:0, custom:0};
 const FORMAL_STEPS = ['nivel','datos','carpeta','titulos','antiguedad','actuacion','formacion','custom','orden','preview'];
 const FORMAL_LABELS = {
@@ -479,7 +487,7 @@ ${formalState.titulos.length>1 ? `
 renderTitulosList();
 }
 function addTitulo(){
-formalState.titulos.push({id:'t'+(counters.titulos++), categoria:'', subcategoria:'', nombre:'', institucion:'', fecha:'', registroCGE:'', otroRegistro:''});
+formalState.titulos.push({id:uid('t'), categoria:'', subcategoria:'', nombre:'', institucion:'', fecha:'', registroCGE:'', otroRegistro:''});
 saveFormal(); renderTitulosList();
 }
 function renderTitulosList(){
@@ -518,7 +526,7 @@ c.innerHTML = `
 renderAntiguedadList();
 }
 function addAntiguedad(){
-formalState.antiguedad.push({id:'a'+(counters.antiguedad++), nivel:'', anios:'', meses:'', dias:'', corte:''});
+formalState.antiguedad.push({id:uid('a'), nivel:'', anios:'', meses:'', dias:'', corte:''});
 saveFormal(); renderAntiguedadList();
 }
 function renderAntiguedadList(){
@@ -566,7 +574,7 @@ ${formalState.actuacion.length>1 ? `
 renderActuacionList();
 }
 function addActuacion(){
-formalState.actuacion.push({id:'ac'+(counters.actuacion++), cargoCat:'', cargo:'', institucion:'', estado:'activo', desde:'', hasta:'', detalle:''});
+formalState.actuacion.push({id:uid('ac'), cargoCat:'', cargo:'', institucion:'', estado:'activo', desde:'', hasta:'', detalle:''});
 saveFormal(); renderActuacionList();
 }
 function renderActuacionList(){
@@ -628,7 +636,7 @@ c.innerHTML = `
 renderFormacionList();
 }
 function addFormacion(){
-formalState.formacion.push({id:'f'+(counters.formacion++), tipo:'curso', denominacion:'', horas:'', reconocimiento:'cge_reconocido', resolucion:'', fecha:'', relacion:'media', esJerarquico:false});
+formalState.formacion.push({id:uid('f'), tipo:'curso', denominacion:'', horas:'', reconocimiento:'cge_reconocido', resolucion:'', fecha:'', relacion:'media', esJerarquico:false});
 saveFormal(); renderFormacionList();
 }
 function renderFormacionList(){
@@ -733,7 +741,7 @@ c.innerHTML = `
 renderCustomList();
 }
 function addCustomSection(){
-formalState.customSections.push({id:'cs'+(counters.custom++), titulo:'', items:[{text:''}]});
+formalState.customSections.push({id:uid('cs'), titulo:'', items:[{text:''}]});
 formalState.order.push(formalState.customSections[formalState.customSections.length-1].id);
 saveFormal(); renderCustomList();
 }
@@ -1104,6 +1112,7 @@ sections:[{ properties:{ page: pageSetup() }, footers:{ default: docxFooter() },
 const blob = await Packer.toBlob(doc);
 const url = URL.createObjectURL(blob);
 const a = document.createElement('a');
+gcCount('/descarga-cv-word','Descarga CV Word',true);
 a.href = url; a.download = `CV_${(dp.nombre||'docente').replace(/[^a-zA-Z0-9]+/g,'_')}.docx`;
 document.body.appendChild(a); a.click(); document.body.removeChild(a);
 URL.revokeObjectURL(url);
@@ -1191,7 +1200,7 @@ c.innerHTML = `
 </div>`;
 renderBioGroupsList();
 }
-function addBioGroup(){ biodataState.groups.push({id:'g'+(bioCounters.group++), titulo:'', items:[{text:''}]}); saveBiodata(); renderBioGroupsList(); }
+function addBioGroup(){ biodataState.groups.push({id:uid('g'), titulo:'', items:[{text:''}]}); saveBiodata(); renderBioGroupsList(); }
 function renderBioGroupsList(){
 const el=document.getElementById('bio-groups-list');
 el.innerHTML = biodataState.groups.map(g=>`
@@ -1311,6 +1320,7 @@ sections:[{ properties:{ page: pageSetup() }, footers:{ default: docxFooter() },
 const blob = await Packer.toBlob(doc);
 const url = URL.createObjectURL(blob);
 const a = document.createElement('a');
+gcCount('/descarga-biodata-word','Descarga Biodata Word',true);
 a.href = url; a.download = `Biodata_${(biodataState.nombre||'docente').replace(/[^a-zA-Z0-9]+/g,'_')}.docx`;
 document.body.appendChild(a); a.click(); document.body.removeChild(a);
 URL.revokeObjectURL(url);
@@ -1318,6 +1328,8 @@ URL.revokeObjectURL(url);
 alert('Ocurrió un problema al generar el Word. Probá de nuevo; si persiste, avisá a Sinergia Educativa.');
 }
 }
+/* ============ CONTADOR DE VISITAS (GoatCounter, sin cookies ni datos personales) ============ */
+function gcCount(path,title,isEvent){ try{ if(window.goatcounter && window.goatcounter.count){ window.goatcounter.count({path:path, title:title||path, event:!!isEvent}); } }catch(e){} }
 /* ============ UTIL ============ */
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
 </script>
