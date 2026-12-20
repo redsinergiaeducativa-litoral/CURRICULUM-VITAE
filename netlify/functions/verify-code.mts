@@ -10,6 +10,12 @@ const MAX_PWD = 100;
 const json = (obj: any, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
 
+const BAD_PWD_MSG = "La contraseña debe tener al menos 8 caracteres y no puede ser tu DNI ni tu código.";
+function weakPwd(pwd: string, code: string) {
+  const dig = code.replace(/\D/g, "");
+  return pwd.length < MIN_PWD || pwd.length > MAX_PWD || pwd.toUpperCase() === code || (dig.length >= 6 && pwd.includes(dig));
+}
+
 const GENERIC = { valid: false, error: "Código o contraseña incorrectos." };
 
 function hashPwd(pwd: string) {
@@ -48,8 +54,8 @@ export default async (req: Request, context: Context) => {
     if (action !== "setup") return json({ valid: false, needsSetup: true });
     const np = String(body.newPassword || "");
     if (body.accept !== true) return json({ valid: false, needsSetup: true, error: "Tenés que aceptar el aviso para continuar." });
-    if (np.length < MIN_PWD || np.length > MAX_PWD || np.toUpperCase() === code) {
-      return json({ valid: false, needsSetup: true, error: "La contraseña debe tener al menos 8 caracteres y no ser igual a tu código." });
+    if (weakPwd(np, code)) {
+      return json({ valid: false, needsSetup: true, error: BAD_PWD_MSG });
     }
     entry.pwd = hashPwd(np);
     entry.consentAt = new Date(now).toISOString();
@@ -77,8 +83,8 @@ export default async (req: Request, context: Context) => {
   // ---- Cambio de contraseña ----
   if (action === "change") {
     const np = String(body.newPassword || "");
-    if (np.length < MIN_PWD || np.length > MAX_PWD || np.toUpperCase() === code) {
-      return json({ valid: true, changed: false, error: "La contraseña nueva debe tener al menos 8 caracteres y no ser igual a tu código." });
+    if (weakPwd(np, code)) {
+      return json({ valid: true, changed: false, error: BAD_PWD_MSG });
     }
     entry.pwd = hashPwd(np);
     await store.setJSON(code, entry);
