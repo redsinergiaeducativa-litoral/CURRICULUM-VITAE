@@ -170,16 +170,18 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <div class="muted" style="margin-bottom:20px;">Armado de CV Docente</div>
 <div id="gate-login">
 <label for="access-code-input">Código de acceso</label>
+<div class="muted" style="margin:-2px 0 8px; font-size:12.5px;">Tu código es <strong>RSEL-</strong> seguido de tu DNI, sin puntos. Ejemplo: RSEL-12345678</div>
 <input type="text" id="access-code-input" name="username" autocomplete="username" autocapitalize="characters" placeholder="Ej: RSEL-12345678" style="text-align:center; letter-spacing:.1em; text-transform:uppercase;">
 <label for="access-pwd-input" style="margin-top:12px;">Contraseña</label>
 <div class="pwd-wrap"><input type="password" id="access-pwd-input" name="password" autocomplete="current-password" placeholder="Tu contraseña"><button type="button" class="eye" onclick="togglePwd('access-pwd-input',this)">Ver</button></div>
 <label class="consent-check" style="margin-top:12px;"><input type="checkbox" id="remember-me"> <span>Recordarme en este dispositivo (no lo uses en equipos compartidos)</span></label>
 <button class="btn btn-primary full" style="margin-top:6px;" onclick="tryAccessCode()">Ingresar</button>
+<div class="muted" style="margin-top:10px; font-size:12.5px;"><strong>¿Es tu primer ingreso?</strong> Escribí solo tu código (RSEL- y tu DNI) y tocá Ingresar: la app te va a pedir que crees tu contraseña. Si todavía no tenés código, pedilo a Red Sinergia Educativa Litoral.</div>
 <div style="margin-top:10px;"><button type="button" class="gate-link" onclick="forgotPassword()">¿Olvidaste tu contraseña?</button></div>
 </div>
 <div id="gate-setup" style="display:none;">
 <div style="font-family:Georgia,serif; color:var(--gold); font-size:17px; margin-bottom:6px;">Primer ingreso: creá tu contraseña</div>
-<div class="muted" style="margin-bottom:10px;">Con tu código y esta contraseña vas a entrar siempre. Es personal: nadie de Sinergia puede verla ni recuperarla.</div>
+<div class="muted" style="margin-bottom:10px;">Con tu código y esta contraseña vas a entrar siempre. Es personal: nadie de Sinergia puede verla ni recuperarla. <strong>No uses tu DNI</strong>: elegí una frase corta que solo vos conozcas.</div>
 <label for="new-pwd-1">Contraseña nueva (mínimo 8 caracteres)</label>
 <div class="pwd-wrap"><input type="password" id="new-pwd-1" autocomplete="new-password"><button type="button" class="eye" onclick="togglePwd('new-pwd-1',this)">Ver</button></div>
 <label for="new-pwd-2" style="margin-top:10px;">Repetí la contraseña</label>
@@ -256,7 +258,7 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <div id="biodata-panels"></div>
 </div>
 </div>
-<div class="app-version" style="text-align:center;font-size:11px;color:#8a8478;padding:18px 0 28px;">Sinergia Educativa · Versión 1.6 · 20/12/2026</div>
+<div class="app-version" style="text-align:center;font-size:11px;color:#8a8478;padding:18px 0 28px;">Sinergia Educativa · Versión 1.7 · 20/12/2026</div>
 <script>
 /* ============ GLOBAL / ACCESS ============ */
 let ACCESS_CODE = null, ACCESS_PWD = null;
@@ -313,6 +315,7 @@ async function createPassword(){
   const p1 = document.getElementById('new-pwd-1').value, p2 = document.getElementById('new-pwd-2').value;
   gateError('');
   if(p1.length < 8){ gateError('La contraseña debe tener al menos 8 caracteres.'); return; }
+  const dig = code.replace(/\D/g,''); if(dig.length>=6 && p1.indexOf(dig)>-1){ gateError('No uses tu DNI como contraseña. Elegí una frase que solo vos conozcas.'); return; }
   if(p1 !== p2){ gateError('Las dos contraseñas no coinciden.'); return; }
   if(!document.getElementById('accept-consent').checked){ gateError('Para continuar, marcá que leíste el aviso y aceptás.'); return; }
   try{
