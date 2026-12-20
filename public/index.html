@@ -94,6 +94,12 @@ border:1px solid var(--line); border-radius:6px; padding:14px; margin-bottom:10p
 font-family:Georgia,serif; font-style:italic; color:var(--terracota); font-size:15px; margin-bottom:6px;
 }
 .opener-title{font-size:clamp(24px,4vw,32px); color:var(--gold); font-weight:700; margin:0 0 16px; font-family:Georgia,serif;}
+.opener-details{margin:0 0 16px;}
+.opener-details summary{cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:4px 0;}
+.opener-details summary::-webkit-details-marker{display:none;}
+.opener-details summary::after{content:"+"; flex:none; width:32px; height:32px; border-radius:50%; border:1.5px solid var(--gold); color:var(--gold); display:flex; align-items:center; justify-content:center; font-size:22px; line-height:1; font-family:Arial,sans-serif;}
+.opener-details[open] summary::after{content:"–";}
+.opener-details .opener-body{margin-top:14px;}
 .opener-body p{margin:0 0 14px; font-size:15.5px;}
 .mode-choice{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px;}
 @media(max-width:640px){.mode-choice{grid-template-columns:1fr;}}
@@ -121,12 +127,16 @@ padding:7px 11px; border-radius:5px; cursor:pointer;
 .step-btn.active{border-color:var(--gold); color:var(--gold);}
 .step-btn.done{border-color:#3d9166; color:#8FD3A6;}
 .step-btn.done.active{border-color:var(--gold); color:var(--gold);}
+.tema-row{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px;}
+.tema-btn{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--border,#444);background:transparent;color:inherit;font-size:14px;cursor:pointer;}
+.tema-btn.sel{border-color:#E8951F;box-shadow:0 0 0 2px rgba(232,149,31,.35);}
+.tema-dot{width:18px;height:18px;border-radius:50%;border:1px solid #888;display:inline-block;}
 .preview-doc{
 background:#fdfaf3; color:#221d14; padding:36px; border-radius:6px; font-family:Arial,Helvetica,sans-serif;
 max-height:70vh; overflow-y:auto; line-height:1.5;
 }
-.preview-doc h1{color:#8a4a1f; font-size:22px; border-bottom:2px solid #D9A441; padding-bottom:6px;}
-.preview-doc h2{color:#8a4a1f; font-size:15px; border-bottom:1px solid #D9A441; padding-bottom:3px; margin-top:20px; font-family:Arial,Helvetica,sans-serif;}
+.preview-doc h1{color:var(--tc,#000); font-size:22px; border-bottom:2px solid var(--tl,#000); padding-bottom:6px;}
+.preview-doc h2{color:var(--tc,#000); font-size:15px; border-bottom:1px solid var(--tl,#000); padding-bottom:3px; margin-top:20px; font-family:inherit;}
 .preview-doc p{font-size:13px; margin:3px 0; text-align:justify;}
 .preview-doc .cesado{color:#7a7166;}
 .order-row{
@@ -163,13 +173,15 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <div id="opening-screen">
 <div class="card">
 <div class="opener-eyebrow">Ni Da Vinci se salvó de armar su propio CV.</div>
-<h1 class="opener-title">¿Por qué armar un Curriculum Vitae (CV)?</h1>
+<details class="opener-details">
+<summary class="opener-title">¿Por qué armar un Curriculum Vitae (CV)?</summary>
 <div class="opener-body">
 <p>Armar un CV no es solo listar y sumar todo lo que hicimos en nuestra profesión (títulos, cursos, talleres, seminarios, otros). Es más de lo que parece: es lo que nos abre las puertas o las cierra laboralmente hablando, si no conocemos su funcionalidad.</p>
 <p>"Curriculum vitae" significa literalmente "carrera de la vida". Es la evidencia escrita del recorrido de tu formación. Cuenta tu trayectoria, tus logros, tu historia laboral y académica de una forma que refleja lo que querés transmitir cuando lo presentás (un concurso, un proyecto, una elección interna vinculada, por ejemplo, a una coordinación). Es un documento que debés presentar cuando querés mostrar tus competencias, acceder a un potencial trabajo y dar la idea a quien lo lee que sos la persona idónea que está buscando.</p>
 <p>Y para que sepas: hasta Leonardo tuvo que escribirle una carta al Duque de Milán detallando sus habilidades para conseguir trabajo — y ni siquiera tenía Word. Vos tenés menos excusas.</p>
 <p>Desde Red Sinergia Educativa Litoral te invitamos a armar tu propio CV.</p>
 </div>
+</details>
 <div class="note">
 <strong>Cómo funciona:</strong> Cargá tus datos una sola vez — quedan guardados automáticamente, no hace falta que vuelvas a escribir nada la próxima vez que entres. Podés reordenar las secciones cuando quieras, según para qué concurso o propuesta lo necesites, y descargar tu CV en Word, listo para editar, las veces que haga falta.
 </div>
@@ -515,7 +527,14 @@ el.innerHTML = formalState.antiguedad.map((a,i)=>`
 <div class="item-row">
 <div class="item-top"><span>Nivel #${i+1}</span><button class="btn-danger" onclick="removeAntiguedad('${a.id}')">Quitar</button></div>
 <div class="grid-2">
-<div><label>Nivel</label><input type="text" value="${esc(a.nivel)}" placeholder="Ej: Superior No Universitario" oninput="updAntiguedad('${a.id}','nivel',this.value)"></div>
+<div><label>Nivel</label>
+<select onchange="setAntNivel('${a.id}',this.value)">
+<option value="">Elegir…</option>
+${ANT_NIVELES.map(n=>`<option ${a.nivel===n?'selected':''}>${n}</option>`).join('')}
+<option value="__otro" ${(a.nivel && !ANT_NIVELES.includes(a.nivel))?'selected':''}>Otro (escribir)</option>
+</select>
+${(a.nivel && !ANT_NIVELES.includes(a.nivel)) || a._otro ? `<input type="text" style="margin-top:8px;" value="${esc(a.nivel==='__otro'?'':a.nivel)}" placeholder="Escribí el nivel" oninput="updAntiguedad('${a.id}','nivel',this.value)">` : ''}
+</div>
 <div><label>Fecha de corte</label><input type="text" value="${esc(a.corte)}" placeholder="a mayo de 2025" oninput="updAntiguedad('${a.id}','corte',this.value)"></div>
 </div>
 <div class="grid-3" style="margin-top:10px;">
@@ -525,6 +544,8 @@ el.innerHTML = formalState.antiguedad.map((a,i)=>`
 </div>
 </div>`).join('') || '<p class="muted">Todavía no cargaste antigüedad.</p>';
 }
+const ANT_NIVELES = ['Inicial','Primaria','Secundaria','Superior no universitario','Superior universitario','Total'];
+function setAntNivel(id,v){ const a=formalState.antiguedad.find(x=>x.id===id); if(!a) return; if(v==='__otro'){ a.nivel=''; a._otro=true; } else { a.nivel=v; a._otro=false; } saveFormal(); renderAntiguedadList(); }
 function updAntiguedad(id,k,v){ const a=formalState.antiguedad.find(x=>x.id===id); if(a){a[k]=v; saveFormal();} }
 function removeAntiguedad(id){ formalState.antiguedad = formalState.antiguedad.filter(x=>x.id!==id); saveFormal(); renderAntiguedadList(); }
 /* --- Actuación profesional --- */
@@ -796,7 +817,8 @@ function renderPreviewPanel(c){
 c.innerHTML = `
 <div class="card">
 <h2>Vista previa</h2>
-<div class="preview-doc" id="preview-doc"></div>
+${temaPickerHTML('formal')}
+<div class="preview-doc" id="preview-doc" style="${temaStyle(formalState)}"></div>
 <div class="btn-row">
 <button class="btn btn-primary" onclick="descargarWordFormal()">Descargar CV en Word</button>
 </div>
@@ -854,16 +876,46 @@ return html;
 /* --- Generación de Word real (.docx) --- */
 const { Document, Packer, Paragraph, TextRun, AlignmentType, Footer, PageNumber, BorderStyle, ImageRun } = docx;
 
+/* --- Temas de color del Word (solo títulos) --- */
+const TEMAS = {
+ bn:{n:'Básico blanco y negro', c:'000000', l:'000000'},
+ terracota:{n:'Terracota', c:'8A4A1F', l:'D9A441'},
+ azul:{n:'Azul', c:'1F4E79', l:'1F4E79'},
+ verde:{n:'Verde', c:'2E6B4F', l:'2E6B4F'},
+ bordo:{n:'Bordó', c:'7A1F2B', l:'7A1F2B'},
+ gris:{n:'Gris', c:'555555', l:'555555'}
+};
+let CURRENT_TEMA = TEMAS.bn;
+const FUENTES = { arial:{n:'Arial 11', f:'Arial', css:'Arial,Helvetica,sans-serif'}, times:{n:'Times New Roman 11', f:'Times New Roman', css:'"Times New Roman",Times,serif'} };
+let CURRENT_FONT = 'Arial';
+function fuenteDe(st){ return FUENTES[(st&&st.fuente)||'arial'] || FUENTES.arial; }
+function temaDe(st){ return TEMAS[(st&&st.colorTema)||'bn'] || TEMAS.bn; }
+function temaStyle(st){ const t=temaDe(st); return `--tc:#${t.c};--tl:#${t.l};font-family:${fuenteDe(st).css}`; }
+function temaPickerHTML(modo){
+ const st = modo==='formal' ? formalState : biodataState;
+ const cur = (st.colorTema)||'bn';
+ const curF = st.fuente||'arial';
+ const fontRow = `<label>Tipo de letra</label><div class="tema-row">`+Object.keys(FUENTES).map(k=>`<button type="button" class="tema-btn ${k===curF?'sel':''}" style="font-family:${FUENTES[k].css}" onclick="setFuente('${modo}','${k}')">${FUENTES[k].n}</button>`).join('')+`</div><p class="muted" style="margin-top:-6px;">Interlineado 1,5, márgenes simétricos de 2,5 cm y hoja A4. El Word se descarga editable.</p>`;
+ return fontRow+`<label>Color de los títulos del Word</label><div class="tema-row">`+Object.keys(TEMAS).map(k=>`<button type="button" class="tema-btn ${k===cur?'sel':''}" onclick="setTema('${modo}','${k}')"><span class="tema-dot" style="background:#${TEMAS[k].c}"></span>${TEMAS[k].n}</button>`).join('')+`</div><p class="muted" style="margin-top:-6px;">Solo cambia el color de los títulos. El texto siempre va en negro.</p>`;
+}
+function setFuente(modo,k){
+ if(modo==='formal'){ formalState.fuente=k; saveFormal(); renderFormalPanel(); }
+ else { biodataState.fuente=k; saveBiodata(); renderBiodataPanel(); }
+}
+function setTema(modo,k){
+ if(modo==='formal'){ formalState.colorTema=k; saveFormal(); renderFormalPanel(); }
+ else { biodataState.colorTema=k; saveBiodata(); renderBiodataPanel(); }
+}
 // A4 en twips (1 cm = 566.9 twips) y márgenes simétricos de 2,5 cm
 const A4_WIDTH = 11906, A4_HEIGHT = 16838, MARGIN = 1417;
-const DOC_STYLES = {
+function docStyles(){ return {
 default:{
 document:{
-run:{ font:'Arial', size:22, color:'221D14' },
+run:{ font:CURRENT_FONT, size:22, color:'221D14' },
 paragraph:{ spacing:{ line:360 } } // interlineado 1,5
 }
 }
-};
+}; }
 function pageSetup(){
 return { size:{ width:A4_WIDTH, height:A4_HEIGHT }, margin:{ top:MARGIN, bottom:MARGIN, left:MARGIN, right:MARGIN } };
 }
@@ -871,32 +923,32 @@ return { size:{ width:A4_WIDTH, height:A4_HEIGHT }, margin:{ top:MARGIN, bottom:
 function docxTitle(text){
 return new Paragraph({
 spacing:{ after:160, line:360 },
-border:{ bottom:{ style: BorderStyle.SINGLE, size:10, color:"D9A441", space:4 } },
-children:[ new TextRun({ text, bold:true, color:"8A4A1F", size:36, font:'Arial' }) ]
+border:{ bottom:{ style: BorderStyle.SINGLE, size:10, color:CURRENT_TEMA.l, space:4 } },
+children:[ new TextRun({ text, bold:true, color:CURRENT_TEMA.c, size:36, font:CURRENT_FONT }) ]
 });
 }
 function docxHeading(text){
 return new Paragraph({
 spacing:{ before:240, after:120, line:360 },
-border:{ bottom:{ style: BorderStyle.SINGLE, size:6, color:"D9A441", space:2 } },
-children:[ new TextRun({ text, bold:true, color:"8A4A1F", size:26, font:'Arial' }) ]
+border:{ bottom:{ style: BorderStyle.SINGLE, size:6, color:CURRENT_TEMA.l, space:2 } },
+children:[ new TextRun({ text, bold:true, color:CURRENT_TEMA.c, size:26, font:CURRENT_FONT }) ]
 });
 }
 function docxPara(runsOrText, opts={}){
-const children = Array.isArray(runsOrText) ? runsOrText : [ new TextRun({ text: runsOrText||'', size:22, font:'Arial', color: opts.muted?'666666':'221D14', italics:!!opts.italics }) ];
+const children = Array.isArray(runsOrText) ? runsOrText : [ new TextRun({ text: runsOrText||'', size:22, font:CURRENT_FONT, color: opts.muted?'666666':'221D14', italics:!!opts.italics }) ];
 return new Paragraph({ spacing:{ after:60, line:360 }, alignment: AlignmentType.JUSTIFIED, children });
 }
 function boldLabel(label, value){
 return new Paragraph({ spacing:{after:60, line:360}, alignment: AlignmentType.JUSTIFIED, children:[
-new TextRun({ text: label+': ', bold:true, size:22, font:'Arial', color:'221D14' }),
-new TextRun({ text: value||'', size:22, font:'Arial', color:'221D14' })
+new TextRun({ text: label+': ', bold:true, size:22, font:CURRENT_FONT, color:'221D14' }),
+new TextRun({ text: value||'', size:22, font:CURRENT_FONT, color:'221D14' })
 ]});
 }
 function docxFooter(){
 return new Footer({
 children:[ new Paragraph({ alignment: AlignmentType.CENTER, children:[
-new TextRun({ text:'Página ', size:18, font:'Arial', color:'888888' }),
-new TextRun({ children:[PageNumber.CURRENT], size:18, font:'Arial', color:'888888' })
+new TextRun({ text:'Página ', size:18, font:CURRENT_FONT, color:'888888' }),
+new TextRun({ children:[PageNumber.CURRENT], size:18, font:CURRENT_FONT, color:'888888' })
 ]}) ]
 });
 }
@@ -1020,9 +1072,10 @@ alert('No se pudo cargar el generador de Word. Verificá tu conexión a internet
 return;
 }
 const dp = formalState.datosPersonales;
+CURRENT_TEMA = temaDe(formalState); CURRENT_FONT = fuenteDe(formalState).f;
 try{
 const doc = new Document({
-styles: DOC_STYLES,
+styles: docStyles(),
 sections:[{ properties:{ page: pageSetup() }, footers:{ default: docxFooter() }, children: buildFormalDocxChildren() }]
 });
 const blob = await Packer.toBlob(doc);
@@ -1153,7 +1206,8 @@ function renderBiodataPreview(c){
 c.innerHTML = `
 <div class="card">
 <h2>Vista previa</h2>
-<div class="preview-doc" id="bio-preview-doc"></div>
+${temaPickerHTML('bio')}
+<div class="preview-doc" id="bio-preview-doc" style="${temaStyle(biodataState)}"></div>
 <div class="btn-row"><button class="btn btn-primary" onclick="descargarWordBiodata()">Descargar en Word</button></div>
 <div class="privacy">Sin logos. Se descarga en formato .docx estándar, compatible con Word y Google Docs, tanto en computadora como en el celular.</div>
 </div>`;
@@ -1165,7 +1219,7 @@ if(biodataState.foto){
 const img = await buildFotoImageRun(biodataState.foto, 130);
 if(img){ children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing:{after:100}, children:[img] })); }
 }
-children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing:{after:160}, children:[ new TextRun({text: biodataState.nombre||'', bold:true, size:32, font:'Arial', color:'8A4A1F'}) ] }));
+children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing:{after:160}, children:[ new TextRun({text: biodataState.nombre||'', bold:true, size:32, font:CURRENT_FONT, color:CURRENT_TEMA.c}) ] }));
 if(biodataState.sobreMi){
 children.push(docxHeading('Sobre mí'));
 children.push(docxPara(biodataState.sobreMi));
@@ -1190,10 +1244,11 @@ if(typeof docx === 'undefined'){
 alert('No se pudo cargar el generador de Word. Verificá tu conexión a internet e intentá de nuevo.');
 return;
 }
+CURRENT_TEMA = temaDe(biodataState); CURRENT_FONT = fuenteDe(biodataState).f;
 try{
 const children = await buildBiodataDocxChildren();
 const doc = new Document({
-styles: DOC_STYLES,
+styles: docStyles(),
 sections:[{ properties:{ page: pageSetup() }, footers:{ default: docxFooter() }, children }]
 });
 const blob = await Packer.toBlob(doc);
