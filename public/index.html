@@ -137,7 +137,7 @@ max-height:70vh; overflow-y:auto; line-height:1.5;
 }
 .preview-doc h1{color:var(--tc,#000); font-size:22px; border-bottom:2px solid var(--tl,#000); padding-bottom:6px;}
 .preview-doc h2{color:var(--tc,#000); font-size:15px; border-bottom:1px solid var(--tl,#000); padding-bottom:3px; margin-top:20px; font-family:inherit;}
-.preview-doc p{font-size:13px; margin:3px 0; text-align:justify;}
+.preview-doc p{font-size:13px; margin:3px 0; text-align:var(--ta,left);}
 .preview-doc .cesado{color:#7a7166;}
 .order-row{
 display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:5px;
@@ -535,7 +535,7 @@ ${ANT_NIVELES.map(n=>`<option ${a.nivel===n?'selected':''}>${n}</option>`).join(
 </select>
 ${(a.nivel && !ANT_NIVELES.includes(a.nivel)) || a._otro ? `<input type="text" style="margin-top:8px;" value="${esc(a.nivel==='__otro'?'':a.nivel)}" placeholder="Escribí el nivel" oninput="updAntiguedad('${a.id}','nivel',this.value)">` : ''}
 </div>
-<div><label>Fecha de corte</label><input type="text" value="${esc(a.corte)}" placeholder="a mayo de 2025" oninput="updAntiguedad('${a.id}','corte',this.value)"></div>
+<div><label>Antigüedad al…</label><input type="text" value="${esc(a.corte)}" placeholder="Ej: 31/12/2025" oninput="updAntiguedad('${a.id}','corte',this.value)"></div>
 </div>
 <div class="grid-3" style="margin-top:10px;">
 <div><label>Años</label><input type="number" value="${esc(a.anios)}" oninput="updAntiguedad('${a.id}','anios',this.value)"></div>
@@ -544,6 +544,7 @@ ${(a.nivel && !ANT_NIVELES.includes(a.nivel)) || a._otro ? `<input type="text" s
 </div>
 </div>`).join('') || '<p class="muted">Todavía no cargaste antigüedad.</p>';
 }
+function corteTxt(v){ v=String(v||'').trim(); return /^(a|al)\s/i.test(v) ? v : 'al '+v; }
 const ANT_NIVELES = ['Inicial','Primaria','Secundaria','Superior no universitario','Superior universitario','Total'];
 function setAntNivel(id,v){ const a=formalState.antiguedad.find(x=>x.id===id); if(!a) return; if(v==='__otro'){ a.nivel=''; a._otro=true; } else { a.nivel=v; a._otro=false; } saveFormal(); renderAntiguedadList(); }
 function updAntiguedad(id,k,v){ const a=formalState.antiguedad.find(x=>x.id===id); if(a){a[k]=v; saveFormal();} }
@@ -846,7 +847,7 @@ html += `<h2>${SECTION_LABELS.titulos}</h2>` + formalState.titulos.map(t=>
 }
 if(key==='antiguedad' && formalState.antiguedad.length){
 html += `<h2>${SECTION_LABELS.antiguedad}</h2>` + formalState.antiguedad.map(a=>
-`<p><strong>${esc(a.nivel)}:</strong> ${esc(a.anios)||0} años, ${esc(a.meses)||0} meses, ${esc(a.dias)||0} días ${a.corte?'('+esc(a.corte)+')':''}</p>`
+`<p><strong>${esc(a.nivel)}:</strong> ${esc(a.anios)||0} años, ${esc(a.meses)||0} meses, ${esc(a.dias)||0} días ${a.corte?'('+esc(corteTxt(a.corte))+')':''}</p>`
 ).join('');
 }
 if(key==='actuacion' && formalState.actuacion.length){
@@ -874,7 +875,7 @@ html += `<h2>${esc(cs.titulo||'Sección propia')}</h2>` + cs.items.filter(i=>i.t
 return html;
 }
 /* --- Generación de Word real (.docx) --- */
-const { Document, Packer, Paragraph, TextRun, AlignmentType, Footer, PageNumber, BorderStyle, ImageRun } = docx;
+const { Document, Packer, Paragraph, TextRun, AlignmentType, Footer, PageNumber, BorderStyle, ImageRun, Table, TableRow, TableCell, WidthType, TableLayoutType, LineRuleType } = docx;
 
 /* --- Temas de color del Word (solo títulos) --- */
 const TEMAS = {
@@ -888,16 +889,38 @@ const TEMAS = {
 let CURRENT_TEMA = TEMAS.bn;
 const FUENTES = { arial:{n:'Arial 11', f:'Arial', css:'Arial,Helvetica,sans-serif'}, times:{n:'Times New Roman 11', f:'Times New Roman', css:'"Times New Roman",Times,serif'} };
 let CURRENT_FONT = 'Arial';
+let CURRENT_ALIGN = 'left';
+let CURRENT_LINE = 360;
+const DENSIDADES = {
+ normal:{n:'Normal · letra 11 · interlineado 1,5', line:360, size:22, margin:1417, hb:240, ha:120, pa:60, css:1.5},
+ compacta:{n:'Compacta · letra 10 · interlineado 1,15', line:276, size:20, margin:1134, hb:160, ha:80, pa:40, css:1.2},
+ unahoja:{n:'Para una hoja · letra 10 · interlineado simple', line:240, size:20, margin:1134, hb:130, ha:60, pa:30, css:1.08}
+};
+let CURRENT_DENS = DENSIDADES.normal;
+function densKey(st,modo){ const k=st&&st.densidad; return DENSIDADES[k] ? k : (modo==='bio' ? 'unahoja' : 'normal'); }
+function densDe(st,modo){ return DENSIDADES[densKey(st,modo)]; }
+function alignDe(st){ return (st&&st.alineacion==='just') ? 'both' : 'left'; }
 function fuenteDe(st){ return FUENTES[(st&&st.fuente)||'arial'] || FUENTES.arial; }
 function temaDe(st){ return TEMAS[(st&&st.colorTema)||'bn'] || TEMAS.bn; }
-function temaStyle(st){ const t=temaDe(st); return `--tc:#${t.c};--tl:#${t.l};font-family:${fuenteDe(st).css}`; }
+function temaStyle(st){ const t=temaDe(st); return `--tc:#${t.c};--tl:#${t.l};--ta:${(st&&st.alineacion==='just')?'justify':'left'};line-height:${densDe(st,st===biodataState?'bio':'formal').css};font-family:${fuenteDe(st).css}`; }
 function temaPickerHTML(modo){
  const st = modo==='formal' ? formalState : biodataState;
  const cur = (st.colorTema)||'bn';
+ const curD = densKey(st, modo);
+ const lineRow = modo==='formal' ? '' : `<label>Densidad (tamaño de letra, interlineado y márgenes)</label><div class="tema-row" style="flex-direction:column;align-items:stretch;">`+Object.keys(DENSIDADES).map(k=>`<button type="button" class="tema-btn ${k===curD?'sel':''}" onclick="setDensidad('${k}')">${DENSIDADES[k].n}</button>`).join('')+`</div><p class="muted" style="margin-top:-6px;">Si la Biodata te queda en dos hojas, probá "Para una hoja".</p>`;
+ const curA = st.alineacion||'izq';
+ const alignRow = `<label>Alineación del texto</label><div class="tema-row"><button type="button" class="tema-btn ${curA!=='just'?'sel':''}" onclick="setAlineacion('${modo}','izq')">A la izquierda</button><button type="button" class="tema-btn ${curA==='just'?'sel':''}" onclick="setAlineacion('${modo}','just')">Justificado</button></div>`;
  const curF = st.fuente||'arial';
  const fontRow = `<label>Tipo de letra</label><div class="tema-row">`+Object.keys(FUENTES).map(k=>`<button type="button" class="tema-btn ${k===curF?'sel':''}" style="font-family:${FUENTES[k].css}" onclick="setFuente('${modo}','${k}')">${FUENTES[k].n}</button>`).join('')+`</div><p class="muted" style="margin-top:-6px;">Interlineado 1,5, márgenes simétricos de 2,5 cm y hoja A4. El Word se descarga editable.</p>`;
- return fontRow+`<label>Color de los títulos del Word</label><div class="tema-row">`+Object.keys(TEMAS).map(k=>`<button type="button" class="tema-btn ${k===cur?'sel':''}" onclick="setTema('${modo}','${k}')"><span class="tema-dot" style="background:#${TEMAS[k].c}"></span>${TEMAS[k].n}</button>`).join('')+`</div><p class="muted" style="margin-top:-6px;">Solo cambia el color de los títulos. El texto siempre va en negro.</p>`;
+ const layoutRow = modo==='formal' ? '' : (()=>{ const l=(st.layout||'dos'); return `<label>Diseño</label><div class="tema-row"><button type="button" class="tema-btn ${l==='dos'?'sel':''}" onclick="setLayout('dos')">Dos columnas</button><button type="button" class="tema-btn ${l==='uno'?'sel':''}" onclick="setLayout('uno')">Una columna</button></div>`; })();
+ return layoutRow+fontRow+alignRow+lineRow+`<label>Color de los títulos del Word</label><div class="tema-row">`+Object.keys(TEMAS).map(k=>`<button type="button" class="tema-btn ${k===cur?'sel':''}" onclick="setTema('${modo}','${k}')"><span class="tema-dot" style="background:#${TEMAS[k].c}"></span>${TEMAS[k].n}</button>`).join('')+`</div><p class="muted" style="margin-top:-6px;">Solo cambia el color de los títulos. El texto siempre va en negro.</p>`;
 }
+function setAlineacion(modo,v){
+ if(modo==='formal'){ formalState.alineacion=v; saveFormal(); renderFormalPanel(); }
+ else { biodataState.alineacion=v; saveBiodata(); renderBiodataPanel(); }
+}
+function setDensidad(k){ biodataState.densidad=k; saveBiodata(); renderBiodataPanel(); }
+function setLayout(l){ biodataState.layout=l; saveBiodata(); renderBiodataPanel(); }
 function setFuente(modo,k){
  if(modo==='formal'){ formalState.fuente=k; saveFormal(); renderFormalPanel(); }
  else { biodataState.fuente=k; saveBiodata(); renderBiodataPanel(); }
@@ -911,37 +934,37 @@ const A4_WIDTH = 11906, A4_HEIGHT = 16838, MARGIN = 1417;
 function docStyles(){ return {
 default:{
 document:{
-run:{ font:CURRENT_FONT, size:22, color:'221D14' },
-paragraph:{ spacing:{ line:360 } } // interlineado 1,5
+run:{ font:CURRENT_FONT, size:CURRENT_DENS.size, color:'221D14' },
+paragraph:{ spacing:{ line:CURRENT_LINE, lineRule:LineRuleType.AUTO } } // interlineado 1,5
 }
 }
 }; }
 function pageSetup(){
-return { size:{ width:A4_WIDTH, height:A4_HEIGHT }, margin:{ top:MARGIN, bottom:MARGIN, left:MARGIN, right:MARGIN } };
+return { size:{ width:A4_WIDTH, height:A4_HEIGHT }, margin:{ top:CURRENT_DENS.margin, bottom:CURRENT_DENS.margin, left:CURRENT_DENS.margin, right:CURRENT_DENS.margin } };
 }
 
 function docxTitle(text){
 return new Paragraph({
-spacing:{ after:160, line:360 },
+spacing:{ after:160, line:CURRENT_LINE, lineRule:LineRuleType.AUTO },
 border:{ bottom:{ style: BorderStyle.SINGLE, size:10, color:CURRENT_TEMA.l, space:4 } },
-children:[ new TextRun({ text, bold:true, color:CURRENT_TEMA.c, size:36, font:CURRENT_FONT }) ]
+children:[ new TextRun({ text, bold:true, color:CURRENT_TEMA.c, size:CURRENT_DENS.size+14, font:CURRENT_FONT }) ]
 });
 }
 function docxHeading(text){
 return new Paragraph({
-spacing:{ before:240, after:120, line:360 },
+spacing:{ before:CURRENT_DENS.hb, after:CURRENT_DENS.ha, line:CURRENT_LINE, lineRule:LineRuleType.AUTO },
 border:{ bottom:{ style: BorderStyle.SINGLE, size:6, color:CURRENT_TEMA.l, space:2 } },
-children:[ new TextRun({ text, bold:true, color:CURRENT_TEMA.c, size:26, font:CURRENT_FONT }) ]
+children:[ new TextRun({ text, bold:true, color:CURRENT_TEMA.c, size:CURRENT_DENS.size+4, font:CURRENT_FONT }) ]
 });
 }
 function docxPara(runsOrText, opts={}){
-const children = Array.isArray(runsOrText) ? runsOrText : [ new TextRun({ text: runsOrText||'', size:22, font:CURRENT_FONT, color: opts.muted?'666666':'221D14', italics:!!opts.italics }) ];
-return new Paragraph({ spacing:{ after:60, line:360 }, alignment: AlignmentType.JUSTIFIED, children });
+const children = Array.isArray(runsOrText) ? runsOrText : [ new TextRun({ text: runsOrText||'', size:CURRENT_DENS.size, font:CURRENT_FONT, color: opts.muted?'666666':'221D14', italics:!!opts.italics }) ];
+return new Paragraph({ spacing:{ after:CURRENT_DENS.pa, line:CURRENT_LINE, lineRule:LineRuleType.AUTO }, alignment: opts.align || CURRENT_ALIGN, children });
 }
 function boldLabel(label, value){
-return new Paragraph({ spacing:{after:60, line:360}, alignment: AlignmentType.JUSTIFIED, children:[
-new TextRun({ text: label+': ', bold:true, size:22, font:CURRENT_FONT, color:'221D14' }),
-new TextRun({ text: value||'', size:22, font:CURRENT_FONT, color:'221D14' })
+return new Paragraph({ spacing:{after:CURRENT_DENS.pa, line:CURRENT_LINE, lineRule:LineRuleType.AUTO}, alignment: CURRENT_ALIGN, children:[
+new TextRun({ text: label+': ', bold:true, size:CURRENT_DENS.size, font:CURRENT_FONT, color:'221D14' }),
+new TextRun({ text: value||'', size:CURRENT_DENS.size, font:CURRENT_FONT, color:'221D14' })
 ]});
 }
 function docxFooter(){
@@ -1022,8 +1045,8 @@ if(key==='antiguedad' && formalState.antiguedad.length){
 children.push(docxHeading(SECTION_LABELS.antiguedad));
 formalState.antiguedad.forEach(a=>{
 children.push(docxPara([
-new TextRun({text:(a.nivel||'')+': ', bold:true, size:22, color:'221D14'}),
-new TextRun({text:`${a.anios||0} años, ${a.meses||0} meses, ${a.dias||0} días ${a.corte?'('+a.corte+')':''}`, size:22, color:'221D14'})
+new TextRun({text:(a.nivel||'')+': ', bold:true, size:CURRENT_DENS.size, color:'221D14'}),
+new TextRun({text:`${a.anios||0} años, ${a.meses||0} meses, ${a.dias||0} días ${a.corte?'('+corteTxt(a.corte)+')':''}`, size:CURRENT_DENS.size, color:'221D14'})
 ]));
 });
 }
@@ -1072,7 +1095,7 @@ alert('No se pudo cargar el generador de Word. Verificá tu conexión a internet
 return;
 }
 const dp = formalState.datosPersonales;
-CURRENT_TEMA = temaDe(formalState); CURRENT_FONT = fuenteDe(formalState).f;
+CURRENT_TEMA = temaDe(formalState); CURRENT_FONT = fuenteDe(formalState).f; CURRENT_ALIGN = alignDe(formalState); CURRENT_DENS = densDe(formalState,'formal'); CURRENT_LINE = CURRENT_DENS.line;
 try{
 const doc = new Document({
 styles: docStyles(),
@@ -1090,7 +1113,7 @@ alert('Ocurrió un problema al generar el Word. Probá de nuevo; si persiste, av
 }
 /* ============ BIODATA MODE ============ */
 let biodataState = {
-nombre:'', foto:null, sobreMi:'', groups:[], linkExtendido:''
+nombre:'', foto:null, sobreMi:'', groups:[], linkExtendido:'', contacto:'', firma:'', layout:'dos'
 };
 let bioCounters={group:0};
 const BIODATA_STEPS = ['datos','grupos','preview'];
@@ -1142,11 +1165,15 @@ c.innerHTML = `
 <div style="margin-top:12px;"><label>Foto (opcional)</label><input type="file" id="bio-foto" accept="image/*"></div>
 ${biodataState.foto ? `<img src="${biodataState.foto}" style="width:90px;height:90px;object-fit:cover;border-radius:50%;margin-top:10px;border:2px solid var(--gold);">` : ''}
 <div style="margin-top:12px;"><label>Sobre mí</label><textarea id="bio-sobremi" placeholder="Contá brevemente quién sos, qué hacés y qué te motiva a postularte...">${esc(biodataState.sobreMi)}</textarea></div>
+<div style="margin-top:12px;"><label>Contacto (opcional)</label><input type="text" id="bio-contacto" placeholder="Cualquier inquietud, a disposición: correo@..." value="${esc(biodataState.contacto||'')}"></div>
 <div style="margin-top:12px;"><label>Link a tu CV extenso (opcional)</label><input type="text" id="bio-link" placeholder="https://..." value="${esc(biodataState.linkExtendido)}"></div>
+<div style="margin-top:12px;"><label>Firma al pie (opcional)</label><input type="text" id="bio-firma" placeholder="Atentamente. Prof. Nombre Apellido" value="${esc(biodataState.firma||'')}"></div>
 </div>`;
 document.getElementById('bio-nombre').addEventListener('input', e=>{biodataState.nombre=e.target.value; saveBiodata();});
 document.getElementById('bio-sobremi').addEventListener('input', e=>{biodataState.sobreMi=e.target.value; saveBiodata();});
 document.getElementById('bio-link').addEventListener('input', e=>{biodataState.linkExtendido=e.target.value; saveBiodata();});
+document.getElementById('bio-contacto').addEventListener('input', e=>{biodataState.contacto=e.target.value; saveBiodata();});
+document.getElementById('bio-firma').addEventListener('input', e=>{biodataState.firma=e.target.value; saveBiodata();});
 document.getElementById('bio-foto').addEventListener('change', e=>{
 const file=e.target.files[0]; if(!file) return;
 const reader=new FileReader();
@@ -1194,13 +1221,19 @@ function updBioItem(id,idx,v){ const g=biodataState.groups.find(x=>x.id===id); g
 function removeBioItem(id,idx){ const g=biodataState.groups.find(x=>x.id===id); g.items.splice(idx,1); saveBiodata(); renderBioItems(id); }
 function removeBioGroup(id){ biodataState.groups=biodataState.groups.filter(x=>x.id!==id); saveBiodata(); renderBioGroupsList(); }
 function buildBiodataHTML(){
-let html = `<div style="text-align:center;">${biodataState.foto?`<img src="${biodataState.foto}" style="width:110px;height:110px;object-fit:cover;border-radius:50%;border:3px solid #D9A441;">`:''}<h1 style="margin-top:8px;">${esc(biodataState.nombre)}</h1></div>`;
-if(biodataState.sobreMi){ html += `<h2>Sobre mí</h2><p>${esc(biodataState.sobreMi)}</p>`; }
-biodataState.groups.forEach(g=>{
-if(g.items.some(i=>i.text)){ html += `<h2>${esc(g.titulo||'Experiencia')}</h2>` + g.items.filter(i=>i.text).map(i=>`<p>${esc(i.text)}</p>`).join(''); }
-});
-if(biodataState.linkExtendido){ html += `<p style="margin-top:16px;">Para ampliar el CV, consultar: <a href="${esc(biodataState.linkExtendido)}">${esc(biodataState.linkExtendido)}</a></p>`; }
-return html;
+const st=biodataState;
+const dos=(st.layout||'dos')==='dos';
+const fotoHTML = st.foto ? `<div style="text-align:center;margin-bottom:10px;"><img src="${st.foto}" style="width:110px;height:110px;object-fit:cover;border-radius:4px;"></div>` : '';
+const nombreHTML = `<h1 style="text-align:center;margin:0 0 14px;">${esc(st.nombre)}</h1>`;
+const sobre = st.sobreMi ? `<h2>Sobre mí</h2><p>${esc(st.sobreMi)}</p>` : '';
+const groups = st.groups.filter(g=>g.items.some(i=>i.text)).map(g=>`<h2>${esc(g.titulo||'Experiencia')}</h2>`+g.items.filter(i=>i.text).map(i=>`<p>${esc(i.text)}</p>`).join('')).join('');
+const contacto = st.contacto ? `<p style="text-align:left;margin-top:12px;">${esc(st.contacto)}</p>` : '';
+const link = st.linkExtendido ? `<p style="text-align:left;word-break:break-all;">Para ampliar el CV, consultar: <a href="${esc(st.linkExtendido)}">${esc(st.linkExtendido)}</a></p>` : '';
+const firma = st.firma ? `<p style="text-align:left;margin-top:14px;font-style:italic;">${esc(st.firma)}</p>` : '';
+if(dos){
+return nombreHTML + `<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;"><div>${fotoHTML}${sobre}${contacto}${link}${firma}</div><div>${groups}</div></div>`;
+}
+return fotoHTML + nombreHTML + sobre + groups + contacto + link + firma;
 }
 function renderBiodataPreview(c){
 c.innerHTML = `
@@ -1214,29 +1247,53 @@ ${temaPickerHTML('bio')}
 document.getElementById('bio-preview-doc').innerHTML = buildBiodataHTML();
 }
 async function buildBiodataDocxChildren(){
-const children = [];
-if(biodataState.foto){
-const img = await buildFotoImageRun(biodataState.foto, 130);
-if(img){ children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing:{after:100}, children:[img] })); }
+const st=biodataState;
+const dos=(st.layout||'dos')==='dos';
+const L = AlignmentType.LEFT;
+const nameP = new Paragraph({ alignment: AlignmentType.CENTER, spacing:{after:160}, children:[ new TextRun({text: st.nombre||'', bold:true, size:CURRENT_DENS.size+10, font:CURRENT_FONT, color:CURRENT_TEMA.c}) ] });
+let fotoP = null;
+if(st.foto){
+const img = await buildFotoImageRun(st.foto, 130);
+if(img){ fotoP = new Paragraph({ alignment: AlignmentType.CENTER, spacing:{after:100, line:240, lineRule:LineRuleType.AUTO}, children:[img] }); }
 }
-children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing:{after:160}, children:[ new TextRun({text: biodataState.nombre||'', bold:true, size:32, font:CURRENT_FONT, color:CURRENT_TEMA.c}) ] }));
-if(biodataState.sobreMi){
-children.push(docxHeading('Sobre mí'));
-children.push(docxPara(biodataState.sobreMi));
-}
-biodataState.groups.forEach(g=>{
+const sobre = [];
+if(st.sobreMi){ sobre.push(docxHeading('Sobre mí')); sobre.push(docxPara(st.sobreMi)); }
+const groups = [];
+st.groups.forEach(g=>{
 if(g.items.some(i=>i.text)){
-children.push(docxHeading(g.titulo||'Experiencia'));
-g.items.filter(i=>i.text).forEach(i=> children.push(docxPara(i.text)));
+groups.push(docxHeading(g.titulo||'Experiencia'));
+g.items.filter(i=>i.text).forEach(i=> groups.push(docxPara(i.text)));
 }
 });
-if(biodataState.linkExtendido){
-children.push(docxPara([
-new TextRun({text:'Para ampliar el CV, consultar: ', size:22, color:'221D14'}),
-new TextRun({text: biodataState.linkExtendido, size:22, color:'1155CC', underline:{}})
-]));
+const extra = [];
+if(st.contacto){ extra.push(new Paragraph({ alignment:L, spacing:{before:120, after:CURRENT_DENS.pa, line:CURRENT_LINE, lineRule:LineRuleType.AUTO}, children:[ new TextRun({text:st.contacto, size:CURRENT_DENS.size, font:CURRENT_FONT, color:'221D14'}) ] })); }
+if(st.linkExtendido){
+extra.push(new Paragraph({ alignment:L, spacing:{after:CURRENT_DENS.pa, line:CURRENT_LINE, lineRule:LineRuleType.AUTO}, children:[
+new TextRun({text:'Para ampliar el CV, consultar: ', size:CURRENT_DENS.size, font:CURRENT_FONT, color:'221D14'}),
+new TextRun({text: st.linkExtendido, size:CURRENT_DENS.size, font:CURRENT_FONT, color:'1155CC', underline:{}})
+]}));
 }
-return children;
+if(st.firma){ extra.push(new Paragraph({ alignment:L, spacing:{before:160, after:CURRENT_DENS.pa, line:CURRENT_LINE, lineRule:LineRuleType.AUTO}, children:[ new TextRun({text:st.firma, italics:true, size:CURRENT_DENS.size, font:CURRENT_FONT, color:'221D14'}) ] })); }
+if(!dos){
+const out=[]; if(fotoP) out.push(fotoP); out.push(nameP); return out.concat(sobre, groups, extra);
+}
+const NB = { style: BorderStyle.NONE, size:0, color:'FFFFFF' };
+const noB = { top:NB, bottom:NB, left:NB, right:NB };
+const W_TOT = A4_WIDTH - 2*CURRENT_DENS.margin; const W_LEFT = Math.round(W_TOT*0.385), W_RIGHT = W_TOT - W_LEFT; // ancho útil según márgenes
+const leftKids = [].concat(fotoP?[fotoP]:[], sobre, extra);
+const rightKids = groups.length ? groups : [ new Paragraph({ children:[] }) ];
+if(!leftKids.length) leftKids.push(new Paragraph({ children:[] }));
+const table = new Table({
+width:{ size:W_LEFT+W_RIGHT, type: WidthType.DXA },
+columnWidths:[W_LEFT, W_RIGHT],
+layout: TableLayoutType.FIXED,
+borders:{ top:NB, bottom:NB, left:NB, right:NB, insideHorizontal:NB, insideVertical:NB },
+rows:[ new TableRow({ children:[
+new TableCell({ width:{ size:W_LEFT, type: WidthType.DXA }, borders:noB, margins:{ top:0, bottom:0, left:0, right:220 }, children:leftKids }),
+new TableCell({ width:{ size:W_RIGHT, type: WidthType.DXA }, borders:noB, margins:{ top:0, bottom:0, left:220, right:0 }, children:rightKids })
+] }) ]
+});
+return [ nameP, table ];
 }
 
 async function descargarWordBiodata(){
@@ -1244,7 +1301,7 @@ if(typeof docx === 'undefined'){
 alert('No se pudo cargar el generador de Word. Verificá tu conexión a internet e intentá de nuevo.');
 return;
 }
-CURRENT_TEMA = temaDe(biodataState); CURRENT_FONT = fuenteDe(biodataState).f;
+CURRENT_TEMA = temaDe(biodataState); CURRENT_FONT = fuenteDe(biodataState).f; CURRENT_ALIGN = alignDe(biodataState); CURRENT_DENS = densDe(biodataState,'bio'); CURRENT_LINE = CURRENT_DENS.line;
 try{
 const children = await buildBiodataDocxChildren();
 const doc = new Document({
