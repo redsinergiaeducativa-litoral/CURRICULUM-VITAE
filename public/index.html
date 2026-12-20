@@ -176,7 +176,7 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <div class="pwd-wrap"><input type="password" id="access-pwd-input" name="password" autocomplete="current-password" placeholder="Tu contraseña"><button type="button" class="eye" onclick="togglePwd('access-pwd-input',this)">Ver</button></div>
 <label class="consent-check" style="margin-top:12px;"><input type="checkbox" id="remember-me"> <span>Recordarme en este dispositivo (no lo uses en equipos compartidos)</span></label>
 <button class="btn btn-primary full" style="margin-top:6px;" onclick="tryAccessCode()">Ingresar</button>
-<div class="muted" style="margin-top:10px; font-size:12.5px;"><strong>¿Es tu primer ingreso?</strong> Escribí solo tu código (RSEL- y tu DNI) y tocá Ingresar: la app te va a pedir que crees tu contraseña. Si todavía no tenés código, pedilo a Red Sinergia Educativa Litoral.</div>
+<div class="muted" style="margin-top:10px; font-size:12.5px;"><strong>¿Es tu primer ingreso?</strong> Escribí solo tu código (RSEL- y tu DNI) y tocá Ingresar: la app te va a pedir que crees tu contraseña. Si todavía no tenés código, escribinos por <a href="https://wa.me/5493434743017" target="_blank" rel="noopener">WhatsApp</a>, a <a href="mailto:redsinergiaeducativa@gmail.com">redsinergiaeducativa@gmail.com</a> o por <a href="https://ig.me/m/red.sinergiaeducativa.litoral" target="_blank" rel="noopener">Instagram</a>.</div>
 <div style="margin-top:10px;"><button type="button" class="gate-link" onclick="forgotPassword()">¿Olvidaste tu contraseña?</button></div>
 </div>
 <div id="gate-setup" style="display:none;">
@@ -186,13 +186,13 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <div class="pwd-wrap"><input type="password" id="new-pwd-1" autocomplete="new-password"><button type="button" class="eye" onclick="togglePwd('new-pwd-1',this)">Ver</button></div>
 <label for="new-pwd-2" style="margin-top:10px;">Repetí la contraseña</label>
 <div class="pwd-wrap"><input type="password" id="new-pwd-2" autocomplete="new-password"><button type="button" class="eye" onclick="togglePwd('new-pwd-2',this)">Ver</button></div>
-<div class="consent-box"><strong>Aviso sobre tus datos.</strong> Red Sinergia Educativa Litoral guarda los datos que cargues en esta herramienta con una única finalidad: que puedas armar, corregir y volver a descargar tu CV o tu Biodata. Cargar datos es optativo: podés dejar vacío lo que no quieras informar. Podés pedir en cualquier momento acceso, corrección o eliminación de tus datos escribiendo a Sinergia. Los datos se guardan en servidores de un proveedor de alojamiento que puede estar fuera del país.</div>
+<div class="consent-box"><strong>Aviso sobre tus datos.</strong> Red Sinergia Educativa Litoral guarda los datos que cargues en esta herramienta con una única finalidad: que puedas armar, corregir y volver a descargar tu CV o tu Biodata. Cargar datos es optativo: podés dejar vacío lo que no quieras informar. Podés pedir en cualquier momento acceso, corrección o eliminación de tus datos escribiendo a Sinergia (por <a href="https://wa.me/5493434743017" target="_blank" rel="noopener">WhatsApp</a>, a redsinergiaeducativa@gmail.com o por Instagram @red.sinergiaeducativa.litoral). Los datos se guardan en servidores de un proveedor de alojamiento que puede estar fuera del país.</div>
 <label class="consent-check"><input type="checkbox" id="accept-consent"> <span>Leí el aviso y acepto que se guarden mis datos para esta finalidad.</span></label>
 <button class="btn btn-primary full" onclick="createPassword()">Crear contraseña y entrar</button>
 <div style="margin-top:8px;"><button type="button" class="gate-link" onclick="showGateView('login')">Volver</button></div>
 </div>
 <div id="gate-error" class="warn" style="display:none; margin-top:14px;"></div>
-<div class="muted" style="margin-top:18px; font-size:12px;">¿No tenés código todavía? Contactá a Red Sinergia Educativa Litoral.</div>
+<div class="muted" style="margin-top:18px; font-size:12px;">¿No tenés código todavía? escribinos por <a href="https://wa.me/5493434743017" target="_blank" rel="noopener">WhatsApp</a>, a <a href="mailto:redsinergiaeducativa@gmail.com">redsinergiaeducativa@gmail.com</a> o por <a href="https://ig.me/m/red.sinergiaeducativa.litoral" target="_blank" rel="noopener">Instagram</a>.</div>
 </div>
 </div>
 <!-- CAMBIAR CONTRASEÑA -->
@@ -258,14 +258,14 @@ padding:8px 10px; margin-bottom:6px; background:#17151C; font-size:13px;
 <div id="biodata-panels"></div>
 </div>
 </div>
-<div class="app-version" style="text-align:center;font-size:11px;color:#8a8478;padding:18px 0 28px;">Sinergia Educativa · Versión 1.7 · 20/12/2026</div>
+<div class="app-version" style="text-align:center;font-size:11px;color:#8a8478;padding:18px 0 28px;">Sinergia Educativa · Versión 1.7.4 · 20/12/2026</div>
 <script>
 /* ============ GLOBAL / ACCESS ============ */
 let ACCESS_CODE = null, ACCESS_PWD = null;
 let saveTimeout = null;
-// Canal para "Olvidé mi contraseña". Para usar WhatsApp: 'https://wa.me/549XXXXXXXXXX?text=' (con tu número, sin + ni espacios)
-const CONTACTO_URL = 'https://ig.me/m/red.sinergiaeducativa.litoral';
-const CONTACTO_ES_WA = CONTACTO_URL.indexOf('wa.me')>-1;
+// Correo de contacto para "Olvidé mi contraseña"
+const CONTACTO_MAIL = 'redsinergiaeducativa@gmail.com';
+const CONTACTO_WA = '5493434743017';
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
@@ -327,9 +327,8 @@ async function createPassword(){
 async function forgotPassword(){
   const code = document.getElementById('access-code-input').value.trim().toUpperCase();
   const msg = 'Hola, olvidé mi contraseña de Sinergia Educativa (Armado de CV Docente).' + (code ? ' Mi código es ' + code + '.' : '') + ' Necesito restablecerla. Gracias.';
-  try{ await navigator.clipboard.writeText(msg); }catch(e){}
-  gateError(CONTACTO_ES_WA ? 'Te abrimos el chat de Sinergia con el mensaje listo. Sinergia va a verificar tus datos y restablecer tu contraseña; tu información guardada se conserva.' : 'Copiamos este mensaje: "' + msg + '". Pegalo y envialo en el chat de Sinergia que se va a abrir. Sinergia va a verificar tus datos y restablecer tu contraseña; tu información guardada se conserva.');
-  window.open(CONTACTO_ES_WA ? CONTACTO_URL + encodeURIComponent(msg) : CONTACTO_URL, '_blank');
+  gateError('Se abrió WhatsApp con el mensaje listo: solo tocá enviar. Si preferís, escribinos a ' + CONTACTO_MAIL + '. Sinergia va a verificar tus datos y restablecer tu contraseña; tu información guardada se conserva.');
+  window.open('https://wa.me/' + CONTACTO_WA + '?text=' + encodeURIComponent(msg), '_blank');
 }
 function logout(msg){
   lsDel('sinergia_cv_pwd'); ssDel('sinergia_cv_pwd');
